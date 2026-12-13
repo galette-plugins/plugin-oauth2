@@ -1,16 +1,18 @@
 ---
-title: Galette oAuth2
-description: Galette oAuth2 server
+title: oAuth2 para Galette
+description: Servidor oAuth2 de Galette
 ---
 
-Makes Galette act as a oAuth2 server; so it is possible to use existing members
-to log-in on third party websites, like [Flarum](https://flarum.org/),
-[Nextcloud](https://nextcloud.com/), and so on!
+¡Hace que Galette actúe como un servidor oAuth2, lo que permite utilizar los
+miembros existentes para iniciar sesión en sitios web de terceros, como
+[Flarum](https://flarum.org/), [Nextcloud](https://nextcloud.com/), entre otros!
 
-* [documentation](documentation.html)
-* [bugs and features](https://github.com/galette-plugins/plugin-oauth2/issues)
-* [source code](https://github.com/galette-plugins/plugin-oauth2)
+* [documentación](documentation.html)
+* [errores y
+  funcionalidades](https://github.com/galette-plugins/plugin-oauth2/issues)
+* [código fuente](https://github.com/galette-plugins/plugin-oauth2)
 
-The two buttons at the top of this page link the latest release and the nightly
-build. See the [documentation](documentation.html) for the setup and
-configuration steps.
+Los dos botones en la parte superior de esta página enlazan a la última versión
+estable y a la compilación nocturna (nightly build). Consulta la
+[documentación](documentation.html) para conocer los pasos de instalación y
+configuración.
