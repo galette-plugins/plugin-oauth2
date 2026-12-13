@@ -8,122 +8,132 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: translations@galette.eu\n"
 "POT-Creation-Date: 2026-09-30 12:07+0200\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: Automatically generated\n"
-"Language-Team: none\n"
+"PO-Revision-Date: 2026-12-13 10:57+0000\n"
+"Last-Translator: bracodev <brayan262@gmail.com>\n"
+"Language-Team: Spanish <https://hosted.weblate.org/projects/galette/plugin-"
+"oauth2/es/>\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: ../lib/GaletteOAuth2/Controllers/AuthorizationController.php:74
 #: ../lib/GaletteOAuth2/Controllers/LoginController.php:270
 #, php-format
 msgid "Sign in with %s"
-msgstr ""
+msgstr "Inicia sesión con %s"
 
 #: ../lib/GaletteOAuth2/Controllers/AuthorizationController.php:79
 #, php-format
 msgid "%s is requesting access to the following details"
-msgstr ""
+msgstr "%s está solicitando acceso a los siguientes detalles"
 
 #: ../lib/GaletteOAuth2/Controllers/AuthorizationController.php:200
 #: ../lib/GaletteOAuth2/Controllers/LoginController.php:219
 msgid "An error occurred"
-msgstr ""
+msgstr "Ha ocurrido un error"
 
 #: ../lib/GaletteOAuth2/Controllers/LoginController.php:82
 #: ../lib/GaletteOAuth2/Middleware/Authentication.php:65
 msgid "Unknown client application"
-msgstr ""
+msgstr "Aplicación cliente desconocida"
 
 #: ../lib/GaletteOAuth2/Controllers/LoginController.php:225
 #: ../templates/default/oauth2_error.html.twig:15
 msgid "OAuth2 error"
-msgstr ""
+msgstr "Error de OAuth2"
 
 #: ../lib/GaletteOAuth2/Controllers/LoginController.php:275
 #, php-format
 msgid "Sign in to %s"
-msgstr ""
+msgstr "Inicia sesión en %s"
 
 #: ../lib/GaletteOAuth2/Authorization/UserHelper.php:79
 msgid "Cannot OAuth login from superadmin account!"
-msgstr ""
+msgstr "No se puede iniciar sesión con OAuth desde una cuenta superadmin!"
 
 #: ../lib/GaletteOAuth2/Authorization/UserHelper.php:97
 msgid "Check your login / email or password."
-msgstr ""
+msgstr "Comprueba tu identificación o tu correo electrónico o contraseña."
 
 #: ../lib/GaletteOAuth2/Authorization/UserHelper.php:129
 msgid "User not found."
-msgstr ""
+msgstr "El usuario no se encuentra."
 
 #: ../lib/GaletteOAuth2/Authorization/UserHelper.php:134
 msgid "Sorry, you can't login because you are not an active member."
-msgstr ""
+msgstr "Lo siento, no puedes iniciar sesión porque no eres un miembro activo."
 
 #: ../lib/GaletteOAuth2/Authorization/UserHelper.php:139
 msgid "Sorry, you can't login. Please, add an email address to your account."
 msgstr ""
+"Lo siento, no puedes iniciar sesión. Por favor, añade una dirección de "
+"correo electrónico a tu cuenta."
 
 #: ../lib/GaletteOAuth2/Authorization/UserHelper.php:145
 msgid "Sorry, you can't login because you are not a team member."
 msgstr ""
+"Lo siento, no puedes iniciar sesión porque no eres un miembro del equipo."
 
 #: ../lib/GaletteOAuth2/Authorization/UserHelper.php:153
 msgid "Sorry, you can't login because you are not an up-to-date member."
 msgstr ""
+"Lo siento, no puedes iniciar sesión porque no eres un miembro actualizado."
 
 #: ../lib/GaletteOAuth2/Authorization/UserHelper.php:164
 #, php-format
 msgid "Default scope (%s) has not been authorized."
-msgstr ""
+msgstr "El ámbito por defecto (%s) no ha sido autorizado."
 
 #: ../lib/GaletteOAuth2/Repositories/ScopeRepository.php:38
 msgid ""
 "Access to your member basic information: name, login, email, language, status"
 msgstr ""
+"Acceso a tus datos básicos de miembro: nombre, inicio de sesión, email, "
+"idioma, estado"
 
 #: ../lib/GaletteOAuth2/Repositories/ScopeRepository.php:41
 msgid ""
 "Access to more precise personal data: birth date, job, gender, birth place, "
 "GnuPG ID"
 msgstr ""
+"Acceso a datos personales más precisos: fecha de nacimiento, profesión, "
+"género, lugar de nacimiento, ID GnuPG"
 
 #: ../lib/GaletteOAuth2/Repositories/ScopeRepository.php:44
 msgid "Access to your localization data: zipcode, town, region, country"
-msgstr ""
+msgstr "Acceso a tus datos de localización: código postal, ciudad, región, país"
 
 #: ../lib/GaletteOAuth2/Repositories/ScopeRepository.php:47
 msgid "Access to your precise localization data: full address"
-msgstr ""
+msgstr "Acceso a tus datos de localización precisos: dirección completa"
 
 #: ../lib/GaletteOAuth2/Repositories/ScopeRepository.php:50
 msgid "Access to your phone numbers"
-msgstr ""
+msgstr "Acceso a tus números de teléfono"
 
 #: ../lib/GaletteOAuth2/Repositories/ScopeRepository.php:53
 msgid "Access to your social networks data"
-msgstr ""
+msgstr "Acceso a tus datos de redes sociales"
 
 #: ../lib/GaletteOAuth2/Repositories/ScopeRepository.php:56
 msgid "Access to the groups you belong to"
-msgstr ""
+msgstr "Acceso a los grupos a los que perteneces"
 
 #: ../lib/GaletteOAuth2/Repositories/ScopeRepository.php:59
 msgid "Access to your due date"
-msgstr ""
+msgstr "Acceso a tu fecha límite de pago"
 
 #: ../templates/default/oauth2_authorize.html.twig:22
 msgid "Default scope is mandatory and cannot be unselected"
-msgstr ""
+msgstr "El ámbito por defecto es obligatorio y no puede deseleccionarse"
 
 #: ../templates/default/oauth2_authorize.html.twig:36
 msgid "Cancel"
-msgstr ""
+msgstr "Cancelar"
 
 #: ../templates/default/oauth2_authorize.html.twig:41
 msgid "Allow"
-msgstr ""
+msgstr "Permitir"
