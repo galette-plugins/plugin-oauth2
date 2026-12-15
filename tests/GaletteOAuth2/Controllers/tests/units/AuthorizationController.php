@@ -102,6 +102,11 @@ class AuthorizationController extends GaletteRoutingTestCase
             'Forum Flarum is requesting access to the following details',
             $body
         );
+        //consent form redirects to the client, browsers check it against form-action
+        $this->assertMatchesRegularExpression(
+            "~form-action 'self' http://flarum\\.localhost(;| )~",
+            $this->container->get(\Galette\Core\Csp::class)->getFullPolicy()
+        );
         $this->assertStringContainsString(
             '<legend class="visually-hidden">Forum Flarum is requesting access to the following details</legend>',
             $body
