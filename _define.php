@@ -8,6 +8,8 @@
 
 declare(strict_types=1);
 
+use Galette\Core\Plugins\PluginDefinition;
+
 /**
  * Definitions
  *
@@ -15,8 +17,7 @@ declare(strict_types=1);
  * @author Johan Cwiklinski <johan@x-tnd.be>
  */
 
-/** @var \Galette\Core\Plugins $this */
-$this->register(
+return new PluginDefinition(
     name: 'Galette OAuth2',                        //Name
     desc: 'OAuth 2.0 integration',                 //Short description
     author: 'Manuel Hervouet, , Johan Cwiklinski', //Author
@@ -27,8 +28,7 @@ $this->register(
     acls: [                                        //Permissions needed
         'oauth2_authorize' => 'member'
     ],
+    csrf_exclusions: [
+        '/oauth2_(token|user)/',
+    ],
 );
-
-$this->setCsrfExclusions([
-    '/oauth2_(token|user)/',
-]);
