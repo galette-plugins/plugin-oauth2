@@ -29,11 +29,9 @@ class LoginController extends GaletteRoutingTestCase
      */
     public function setUp(): void
     {
-        global $session;
         parent::setUp();
 
         $this->session = $this->container->get('oauth_session');
-        $session = $this->session;
     }
 
     /**

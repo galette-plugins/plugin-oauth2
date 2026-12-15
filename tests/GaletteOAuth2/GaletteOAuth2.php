@@ -28,11 +28,8 @@ class GaletteOAuth2 extends GaletteTestCase
      */
     public function setUp(): void
     {
-        global $session;
-
         parent::setUp();
         $this->session = $this->container->get('oauth_session');
-        $session = $this->session;
     }
 
 
