@@ -17,6 +17,7 @@ use Galette\Core\Db;
 use Galette\Core\History;
 use Galette\Core\I18n;
 use Galette\Core\Login;
+use Galette\Core\ObjectFactory;
 use Galette\Core\Preferences;
 use Galette\Core\TwoFactorAuth;
 use Galette\Core\TwoFactorSecret;
@@ -47,6 +48,7 @@ final readonly class UserHelper
         private Preferences $preferences,
         private I18n $i18n,
         private Messages $flash,
+        private ObjectFactory $factory,
         #[Inject('oauth_session')]
         private Session $session
     ) {
@@ -246,7 +248,7 @@ final readonly class UserHelper
      */
     public function getUserData(int $id, string $acl, array $scopes, bool $legacy = false): array
     {
-        $member = new Adherent($this->zdb);
+        $member = $this->factory->make(Adherent::class);
         if (!$member->load($id)) {
             throw new UserAuthorizationException(_T('User not found.', 'oauth2'));
         }
@@ -415,7 +417,7 @@ final readonly class UserHelper
 
         //member:socials
         if (in_array('member:socials', $scopes)) {
-            $socials = Social::getListForMember($member->id);
+            $socials = Social::getListForMember($this->zdb, $member->id);
             foreach ($socials as $social) {
                 $oauth_data['socials'][$social->type] = $social->url;
             }

@@ -29,11 +29,8 @@ class UserHelper extends GaletteTestCase
      */
     public function setUp(): void
     {
-        global $session;
-
         parent::setUp();
         $this->session = $this->container->get('oauth_session');
-        $session = $this->session;
     }
 
     /**
@@ -43,9 +40,6 @@ class UserHelper extends GaletteTestCase
      */
     public function testStripAccents(): void
     {
-        /** @var \Galette\Core\Plugins */
-        global $plugins;
-
         $str = "çéè-ßØ";
         $this->assertSame('cee-sso', \GaletteOAuth2\Authorization\UserHelper::stripAccents($str));
 
@@ -285,12 +279,7 @@ class UserHelper extends GaletteTestCase
     private function getFrenchMember(): \Galette\Entity\Adherent
     {
         $this->logSuperAdmin();
-        $adh = new \Galette\Entity\Adherent($this->zdb);
-        $adh->setDependencies(
-            $this->preferences,
-            $this->members_fields,
-            $this->history
-        );
+        $adh = $this->container->make(\Galette\Entity\Adherent::class);
 
         $data = $this->dataAdherentOne();
         $data['pref_lang'] = 'fr_FR';
@@ -429,12 +418,7 @@ class UserHelper extends GaletteTestCase
     public function testMemberInactive()
     {
         $this->logSuperAdmin();
-        $adh = new \Galette\Entity\Adherent($this->zdb);
-        $adh->setDependencies(
-            $this->preferences,
-            $this->members_fields,
-            $this->history
-        );
+        $adh = $this->container->make(\Galette\Entity\Adherent::class);
 
         $data = $this->dataAdherentOne();
         $data['activite_adh'] = false;
@@ -464,12 +448,7 @@ class UserHelper extends GaletteTestCase
     public function testMemberNoMail()
     {
         $this->logSuperAdmin();
-        $adh = new \Galette\Entity\Adherent($this->zdb);
-        $adh->setDependencies(
-            $this->preferences,
-            $this->members_fields,
-            $this->history
-        );
+        $adh = $this->container->make(\Galette\Entity\Adherent::class);
 
         $data = $this->dataAdherentOne();
         $data['email_adh'] = '';
@@ -499,12 +478,7 @@ class UserHelper extends GaletteTestCase
     public function testMemberNotUp2Date(): void
     {
         $this->logSuperAdmin();
-        $adh = new \Galette\Entity\Adherent($this->zdb);
-        $adh->setDependencies(
-            $this->preferences,
-            $this->members_fields,
-            $this->history
-        );
+        $adh = $this->container->make(\Galette\Entity\Adherent::class);
 
         $data = $this->dataAdherentOne();
         $check = $adh->check($data, [], []);
