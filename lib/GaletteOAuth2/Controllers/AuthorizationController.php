@@ -14,8 +14,10 @@ use Analog\Analog;
 use DI\Attribute\Inject;
 use Exception;
 use Galette\Controllers\AbstractPluginController;
+use Galette\Controllers\Attributes\Route;
 use GaletteOAuth2\Authorization\UserHelper;
 use GaletteOAuth2\Entities\UserEntity;
+use GaletteOAuth2\Middleware\Authentication;
 use GaletteOAuth2\Repositories\ScopeRepository;
 use GaletteOAuth2\Tools\Config;
 use GaletteOAuth2\Tools\Debug;
@@ -51,6 +53,7 @@ final class AuthorizationController extends AbstractPluginController
     /**
      * Display authorization form
      */
+    #[Route(name: 'oauth2_authorize', pattern: '/authorize', requiresAuth: false, middleware: [Authentication::class])]
     public function authorize(Request $request, Response $response): Response|ResponseInterface
     {
         Debug::logRequest('authorization/authorize()', $request);
@@ -111,6 +114,7 @@ final class AuthorizationController extends AbstractPluginController
     /**
      * Proceed authorization
      */
+    #[Route(name: 'oauth2_doAuthorize', pattern: '/authorize', methods: 'POST', requiresAuth: false, middleware: [Authentication::class])]
     public function doAuthorize(Request $request, Response $response): Response|ResponseInterface
     {
         Debug::logRequest('authorization/doAuthorize()', $request);
@@ -168,6 +172,7 @@ final class AuthorizationController extends AbstractPluginController
         }
     }
 
+    #[Route(name: 'oauth2_token', pattern: '/access_token', methods: 'POST', requiresAuth: false)]
     public function token(Request $request, Response $response): Response|ResponseInterface
     {
         Debug::logRequest('authorization/token()', $request);
