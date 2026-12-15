@@ -13,6 +13,7 @@ namespace GaletteOAuth2\Controllers;
 use Analog\Analog;
 use DI\Attribute\Inject;
 use Galette\Controllers\AbstractPluginController;
+use Galette\Controllers\Attributes\Route;
 use GaletteOAuth2\Authorization\UserAuthorizationException;
 use GaletteOAuth2\Authorization\UserHelper;
 use GaletteOAuth2\Tools\Config;
@@ -46,6 +47,7 @@ final class ApiController extends AbstractPluginController
     #[Inject]
     protected UserHelper $userHelper;
 
+    #[Route(name: 'oauth2_user', pattern: '/user', requiresAuth: false)]
     public function user(Request $request, Response $response): Response|ResponseInterface
     {
         Debug::logRequest('api/user()', $request);

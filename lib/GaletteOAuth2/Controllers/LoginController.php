@@ -13,6 +13,7 @@ namespace GaletteOAuth2\Controllers;
 use Analog\Analog;
 use DI\Attribute\Inject;
 use Galette\Controllers\AbstractPluginController;
+use Galette\Controllers\Attributes\Route;
 use Galette\Core\AuthThrottle;
 use Galette\Core\TwoFactorAuth;
 use GaletteOAuth2\Authorization\UserAuthorizationException;
@@ -52,6 +53,7 @@ final class LoginController extends AbstractPluginController
      * @param Request  $request  Received request
      * @param Response $response Response instance
      */
+    #[Route(name: 'oauth2_login', pattern: '/login', requiresAuth: false)]
     public function login(Request $request, Response $response): Response
     {
         Debug::logRequest('login()', $request);
@@ -102,6 +104,7 @@ final class LoginController extends AbstractPluginController
      * @param Response     $response Response instance
      * @param AuthThrottle $throttle Authentication throttle
      */
+    #[Route(name: 'oauth2_doLogin', pattern: '/login', methods: 'POST', requiresAuth: false)]
     public function doLogin(Request $request, Response $response, AuthThrottle $throttle): Response
     {
         /** @phpstan-ignore-next-line */
@@ -146,6 +149,7 @@ final class LoginController extends AbstractPluginController
      * @param Request  $request  Received request
      * @param Response $response Response instance
      */
+    #[Route(name: 'oauth2_twoFactor', pattern: '/two-factor', requiresAuth: false)]
     public function twoFactor(Request $request, Response $response): Response
     {
         Debug::logRequest('twoFactor()', $request);
@@ -175,6 +179,7 @@ final class LoginController extends AbstractPluginController
      * @param TwoFactorAuth $tfa      Second factor service
      * @param AuthThrottle  $throttle Authentication throttle
      */
+    #[Route(name: 'oauth2_doTwoFactor', pattern: '/two-factor', methods: 'POST', requiresAuth: false)]
     public function doTwoFactor(
         Request $request,
         Response $response,
@@ -268,6 +273,7 @@ final class LoginController extends AbstractPluginController
             ->withStatus(302);
     }
 
+    #[Route(name: 'oauth2_logout', pattern: '/logout', methods: ['GET', 'POST'], requiresAuth: false)]
     public function logout(Request $request, Response $response): Response
     {
         Debug::logRequest('logout()', $request);
@@ -300,6 +306,7 @@ final class LoginController extends AbstractPluginController
      * @param Request  $request  Received request
      * @param Response $response Response instance
      */
+    #[Route(name: 'oauth2_error', pattern: '/error', requiresAuth: false)]
     public function error(Request $request, Response $response): Response
     {
         Debug::logRequest('error()', $request);
