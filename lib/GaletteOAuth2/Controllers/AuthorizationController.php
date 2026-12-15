@@ -15,6 +15,7 @@ use DI\Attribute\Inject;
 use Exception;
 use Galette\Controllers\AbstractPluginController;
 use Galette\Controllers\Attributes\Route;
+use Galette\Core\Csp;
 use GaletteOAuth2\Authorization\UserHelper;
 use GaletteOAuth2\Entities\UserEntity;
 use GaletteOAuth2\Middleware\Authentication;
@@ -23,6 +24,7 @@ use GaletteOAuth2\Tools\Config;
 use GaletteOAuth2\Tools\Debug;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\Exception\OAuthServerException;
+use League\OAuth2\Server\RequestTypes\AuthorizationRequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use RKA\Session;
 use Slim\Psr7\Request;
@@ -49,6 +51,8 @@ final class AuthorizationController extends AbstractPluginController
     protected AuthorizationServer $server;
     #[Inject]
     protected ScopeRepository $scopeRepository;
+    #[Inject]
+    protected Csp $csp;
 
     /**
      * Display authorization form
@@ -66,6 +70,7 @@ final class AuthorizationController extends AbstractPluginController
             // Validate the HTTP request and return an AuthorizationRequest object.
             // The auth request object can be serialized into a user's session
             $authRequest = $this->server->validateAuthorizationRequest($request);
+            $this->allowClientFormTarget($authRequest);
 
             $user = new UserEntity();
             //FIXME: for both isLoggedIn and user_id, we can rely on login object stored in session
@@ -191,6 +196,30 @@ final class AuthorizationController extends AbstractPluginController
             // Catch unexpected exceptions
             return $this->errorResponse($response, $exception);
         }
+    }
+
+    /**
+     * Allow the consent form to redirect to the client
+     *
+     * Browsers apply the form-action directive to redirections that follow a form submission;
+     * only the origin of the redirect URI the authorization server validated is allowed, on this page.
+     */
+    private function allowClientFormTarget(AuthorizationRequestInterface $authRequest): void
+    {
+        $redirect_uri = $authRequest->getRedirectUri();
+        if ($redirect_uri === null) {
+            $client_uris = $authRequest->getClient()->getRedirectUri();
+            $redirect_uri = is_array($client_uris) ? ($client_uris[0] ?? '') : $client_uris;
+        }
+
+        $parts = parse_url($redirect_uri);
+        if (!is_array($parts) || !isset($parts['scheme'], $parts['host'])) {
+            return;
+        }
+        $this->csp->addSource(
+            'form-action',
+            strtolower($parts['scheme']) . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '')
+        );
     }
 
     /**
