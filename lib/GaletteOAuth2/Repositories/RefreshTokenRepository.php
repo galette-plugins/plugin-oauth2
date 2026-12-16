@@ -22,21 +22,33 @@ use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
  */
 final class RefreshTokenRepository implements RefreshTokenRepositoryInterface
 {
+    /**
+     * Persist a new refresh token
+     */
     public function persistNewRefreshToken(RefreshTokenEntityInterface $refreshTokenEntity): void
     {
         // Some logic to persist the refresh token in a database
     }
 
+    /**
+     * Revoke a refresh token
+     */
     public function revokeRefreshToken(string $tokenId): void
     {
         // Some logic to revoke the refresh token in a database
     }
 
+    /**
+     * Check if a refresh token has been revoked
+     */
     public function isRefreshTokenRevoked(string $tokenId): bool
     {
         return false; // The refresh token has not been revoked
     }
 
+    /**
+     * Create a new refresh token
+     */
     public function getNewRefreshToken(): RefreshTokenEntityInterface
     {
         return new RefreshTokenEntity();

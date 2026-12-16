@@ -41,6 +41,9 @@ final readonly class UserHelper
     public const string AUTH_UPTODATE = 'uptodate';
     public const string AUTH_ACTIVE = 'active';
 
+    /**
+     * Constructor
+     */
     public function __construct(
         private Db $zdb,
         private Login $login,

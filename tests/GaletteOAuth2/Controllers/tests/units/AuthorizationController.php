@@ -6,6 +6,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+declare(strict_types=1);
+
 namespace GaletteOAuth2\Controllers\tests\units;
 
 use Galette\Tests\GaletteRoutingTestCase;
@@ -23,8 +25,6 @@ class AuthorizationController extends GaletteRoutingTestCase
 
     /**
      * Set up tests
-     *
-     * @return void
      */
     public function setUp(): void
     {
@@ -35,8 +35,6 @@ class AuthorizationController extends GaletteRoutingTestCase
 
     /**
      * Tear down tests
-     *
-     * @return void
      */
     public function tearDown(): void
     {
@@ -53,8 +51,6 @@ class AuthorizationController extends GaletteRoutingTestCase
      * Mark user as logged in the OAuth session
      *
      * @param string $client_id Client the login has been checked for
-     *
-     * @return void
      */
     private function logUserIn(string $client_id = 'galette_flarum'): void
     {
@@ -83,8 +79,6 @@ class AuthorizationController extends GaletteRoutingTestCase
 
     /**
      * Test authorization form with the configured redirect URI
-     *
-     * @return void
      */
     public function testAuthorize(): void
     {
@@ -122,8 +116,6 @@ class AuthorizationController extends GaletteRoutingTestCase
 
     /**
      * Test authorization form only offers known scopes
-     *
-     * @return void
      */
     public function testAuthorizeWithUnknownConfiguredScope(): void
     {
@@ -145,8 +137,6 @@ class AuthorizationController extends GaletteRoutingTestCase
 
     /**
      * Test authorization for an unknown client shows an error
-     *
-     * @return void
      */
     public function testAuthorizeUnknownClient(): void
     {
@@ -173,8 +163,6 @@ class AuthorizationController extends GaletteRoutingTestCase
 
     /**
      * Test authorization asks to log in, then comes back to the same request
-     *
-     * @return void
      */
     public function testAuthorizeRequiresLogin(): void
     {
@@ -197,8 +185,6 @@ class AuthorizationController extends GaletteRoutingTestCase
 
     /**
      * Test refusing authorization goes back to the client with an error
-     *
-     * @return void
      */
     public function testDoAuthorizeRefused(): void
     {
@@ -223,8 +209,6 @@ class AuthorizationController extends GaletteRoutingTestCase
 
     /**
      * Test a login checked for a client cannot be used for another one
-     *
-     * @return void
      */
     public function testAuthorizeRequiresLoginForSameClient(): void
     {
@@ -259,8 +243,6 @@ class AuthorizationController extends GaletteRoutingTestCase
 
     /**
      * Test authorization form refuses a redirect URI that is not configured
-     *
-     * @return void
      */
     public function testAuthorizeRefusesUnknownRedirectUri(): void
     {
@@ -281,8 +263,6 @@ class AuthorizationController extends GaletteRoutingTestCase
 
     /**
      * Test approval redirects to the configured redirect URI
-     *
-     * @return void
      */
     public function testDoAuthorize(): void
     {
@@ -305,8 +285,6 @@ class AuthorizationController extends GaletteRoutingTestCase
 
     /**
      * Test approval refuses a redirect URI that is not configured
-     *
-     * @return void
      */
     public function testDoAuthorizeRefusesUnknownRedirectUri(): void
     {
@@ -349,8 +327,6 @@ class AuthorizationController extends GaletteRoutingTestCase
      * Test only authorization code and refresh token grants are available
      *
      * @param array<string, string> $params Token request parameters
-     *
-     * @return void
      */
     #[DataProvider('disabledGrantsProvider')]
     public function testTokenRefusesDisabledGrants(array $params): void

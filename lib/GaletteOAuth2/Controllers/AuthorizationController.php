@@ -177,6 +177,9 @@ final class AuthorizationController extends AbstractPluginController
         }
     }
 
+    /**
+     * Issue an access token
+     */
     #[Route(name: 'oauth2_token', pattern: '/access_token', methods: 'POST', requiresAuth: false)]
     public function token(Request $request, Response $response): Response|ResponseInterface
     {

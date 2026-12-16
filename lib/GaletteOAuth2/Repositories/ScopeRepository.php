@@ -61,6 +61,9 @@ final class ScopeRepository implements ScopeRepositoryInterface
         ];
     }
 
+    /**
+     * Get a known scope from its identifier
+     */
     public function getScopeEntityByIdentifier(string $scopeIdentifier): ?ScopeEntityInterface
     {
         $scopes = static::knownScopes();

@@ -6,6 +6,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+declare(strict_types=1);
+
 namespace GaletteOAuth2\Tools\tests\units;
 
 use PHPUnit\Framework\TestCase;
@@ -19,8 +21,6 @@ class Debug extends TestCase
 {
     /**
      * Test secrets are hidden from logged parameters
-     *
-     * @return void
      */
     public function testHideSecrets(): void
     {

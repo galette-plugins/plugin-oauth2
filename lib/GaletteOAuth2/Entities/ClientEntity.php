@@ -25,6 +25,9 @@ final class ClientEntity implements ClientEntityInterface
     use EntityTrait;
     use ClientTrait;
 
+    /**
+     * Set client name
+     */
     public function setName(string $name): void
     {
         $this->name = $name;
@@ -38,6 +41,9 @@ final class ClientEntity implements ClientEntityInterface
         $this->redirectUri = $uri;
     }
 
+    /**
+     * Mark client as confidential
+     */
     public function setConfidential(): void
     {
         $this->isConfidential = true;

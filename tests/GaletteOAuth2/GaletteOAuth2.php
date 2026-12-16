@@ -6,6 +6,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+declare(strict_types=1);
+
 namespace GaletteOAuth2;
 
 use Galette\Tests\GaletteTestCase;
@@ -23,8 +25,6 @@ class GaletteOAuth2 extends GaletteTestCase
 
     /**
      * Set up tests
-     *
-     * @return void
      */
     public function setUp(): void
     {
@@ -139,8 +139,6 @@ class GaletteOAuth2 extends GaletteTestCase
 
     /**
      * Test authorization code flow, all scopes checked
-     *
-     * @return void
      */
     public function testFlow(): void
     {
@@ -153,8 +151,6 @@ class GaletteOAuth2 extends GaletteTestCase
 
     /**
      * Test scopes unchecked on the consent screen are not given
-     *
-     * @return void
      */
     public function testFlowWithUncheckedScope(): void
     {

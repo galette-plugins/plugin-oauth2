@@ -6,6 +6,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+declare(strict_types=1);
+
 namespace GaletteOAuth2\Tools\tests\units;
 
 use Analog\Analog;
@@ -22,8 +24,6 @@ class Config extends GaletteTestCase
 
     /**
      * Test reading values
-     *
-     * @return void
      */
     public function testGet(): void
     {
@@ -59,8 +59,6 @@ class Config extends GaletteTestCase
 
     /**
      * Test deprecated "options" entry is read as "authorize"
-     *
-     * @return void
      */
     public function testOptionsMigration(): void
     {
@@ -86,8 +84,6 @@ class Config extends GaletteTestCase
 
     /**
      * Test loading configuration file
-     *
-     * @return void
      */
     public function testFromFile(): void
     {

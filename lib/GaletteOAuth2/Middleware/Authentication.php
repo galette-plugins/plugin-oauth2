@@ -28,6 +28,9 @@ use Slim\Routing\RouteParser;
  */
 final readonly class Authentication
 {
+    /**
+     * Constructor
+     */
     public function __construct(
         private ClientRepository $clientRepository,
         private RouteParser $routeparser,

@@ -27,6 +27,9 @@ final readonly class ClientRepository implements ClientRepositoryInterface
 {
     private const string EXAMPLE_PASSWORD = 'abc123';
 
+    /**
+     * Constructor
+     */
     public function __construct(private Config $config)
     {
     }
@@ -78,6 +81,9 @@ final readonly class ClientRepository implements ClientRepositoryInterface
         );
     }
 
+    /**
+     * Get a client entity from its configuration
+     */
     public function getClientEntity(string $client_id): ?ClientEntityInterface
     {
         if (!$this->clientExists($client_id)) {
@@ -93,6 +99,9 @@ final readonly class ClientRepository implements ClientRepositoryInterface
         return $client;
     }
 
+    /**
+     * Validate a client identifier and secret
+     */
     public function validateClient(string $clientIdentifier, ?string $clientSecret, ?string $grantType): bool
     {
         if (!preg_match('/galette_/', $clientIdentifier) || !$this->clientExists($clientIdentifier)) {
