@@ -1,6 +1,4 @@
 parameters:
-    parallel:
-        maximumNumberOfProcesses: 2
     level: 6
     paths:
         - lib/
@@ -11,10 +9,6 @@ parameters:
         - _routes.php
     scanFiles:
         - _config.inc.php
-        - ../../includes/sys_config/paths.inc.php
-        - ../../config/config.inc.php.dist
-    scanDirectories:
-        - ../../includes/
-        - ../../lib/
-    universalObjectCratesClasses:
-        - RKA\Session
+includes:
+    - ../../../phpstan-plugins.neon
+    - phpstan-baseline.neon
