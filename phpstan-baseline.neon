@@ -1,0 +1,187 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Function define is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\define;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 3
+			path: _config.inc.php
+
+		-
+			message: '#^Function preg_match is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\preg_match;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: _dependencies.php
+
+		-
+			message: '#^Function session_create_id is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\session_create_id;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: _dependencies.php
+
+		-
+			message: '#^Function session_id is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\session_id;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: _dependencies.php
+
+		-
+			message: '#^Function session_write_close is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\session_write_close;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: _dependencies.php
+
+		-
+			message: '#^Cognitive complexity for "GaletteOAuth2\\Authorization\\UserHelper\:\:buildUserData\(\)" is 56, keep it under 15$#'
+			identifier: complexity.functionLike
+			count: 1
+			path: lib/GaletteOAuth2/Authorization/UserHelper.php
+
+		-
+			message: '#^Function preg_match is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\preg_match;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: lib/GaletteOAuth2/Authorization/UserHelper.php
+
+		-
+			message: '#^Function preg_split is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\preg_split;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 2
+			path: lib/GaletteOAuth2/Authorization/UserHelper.php
+
+		-
+			message: '#^Function parse_url is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\parse_url;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: lib/GaletteOAuth2/Controllers/AuthorizationController.php
+
+		-
+			message: '#^Function parse_url is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\parse_url;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: lib/GaletteOAuth2/Controllers/LoginController.php
+
+		-
+			message: '#^Function session_destroy is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\session_destroy;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: lib/GaletteOAuth2/Controllers/LoginController.php
+
+		-
+			message: '#^Function preg_match is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\preg_match;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: lib/GaletteOAuth2/Repositories/ClientRepository.php
+
+		-
+			message: '#^Function preg_replace is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\preg_replace;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: lib/GaletteOAuth2/Tools/Debug.php
+
+		-
+			message: '#^Function json_decode is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\json_decode;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 2
+			path: tests/GaletteOAuth2/Controllers/tests/units/ApiController.php
+
+		-
+			message: '#^Function json_decode is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\json_decode;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 9
+			path: tests/GaletteOAuth2/Controllers/tests/units/AuthorizationCodeFlow.php
+
+		-
+			message: '#^Function parse_url is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\parse_url;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: tests/GaletteOAuth2/Controllers/tests/units/AuthorizationCodeFlow.php
+
+		-
+			message: '#^Function json_decode is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\json_decode;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: tests/GaletteOAuth2/Controllers/tests/units/AuthorizationController.php
+
+		-
+			message: '#^Function parse_url is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\parse_url;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 2
+			path: tests/GaletteOAuth2/Controllers/tests/units/AuthorizationController.php
+
+		-
+			message: '#^Function session_id is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\session_id;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 4
+			path: tests/GaletteOAuth2/Controllers/tests/units/LoginController.php
+
+		-
+			message: '#^You should use assertCount\(\$expectedCount, \$variable\) instead of assertSame\(\$expectedCount, \$variable\-\>count\(\)\)\.$#'
+			identifier: phpunit.assertCount
+			count: 2
+			path: tests/GaletteOAuth2/Controllers/tests/units/LoginController.php
+
+		-
+			message: '#^Function parse_url is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\parse_url;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: tests/GaletteOAuth2/GaletteOAuth2.php
+
+		-
+			message: '#^Function file_put_contents is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\file_put_contents;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: tests/GaletteOAuth2/Repositories/tests/units/ClientRepository.php
+
+		-
+			message: '#^Function unlink is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\unlink;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: tests/GaletteOAuth2/Repositories/tests/units/ClientRepository.php
+
+		-
+			message: '#^You should use assertFalse\(\) instead of assertSame\(\) when expecting "false"$#'
+			identifier: phpunit.assertFalse
+			count: 1
+			path: tests/GaletteOAuth2/Tools/tests/units/Config.php
+
+		-
+			message: '#^Function file_put_contents is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\file_put_contents;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 2
+			path: tests/GaletteOAuth2/Tools/tests/units/EncryptionKey.php
+
+		-
+			message: '#^Function glob is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\glob;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: tests/GaletteOAuth2/Tools/tests/units/EncryptionKey.php
+
+		-
+			message: '#^Function mkdir is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\mkdir;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: tests/GaletteOAuth2/Tools/tests/units/EncryptionKey.php
+
+		-
+			message: '#^Function rmdir is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\rmdir;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: tests/GaletteOAuth2/Tools/tests/units/EncryptionKey.php
+
+		-
+			message: '#^Function unlink is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\unlink;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 1
+			path: tests/GaletteOAuth2/Tools/tests/units/EncryptionKey.php
+
+		-
+			message: '#^Function define is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\define;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 2
+			path: tests/TestsBootstrap.php
+
+		-
+			message: '#^Function define is unsafe to use\. It can return FALSE instead of throwing an exception\. Please add ''use function Safe\\define;'' at the beginning of the file to use the variant provided by the ''thecodingmachine/safe'' library\.$#'
+			identifier: theCodingMachineSafe.function
+			count: 2
+			path: tests/router.php

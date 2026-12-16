@@ -82,7 +82,7 @@ final class ScopeRepository implements ScopeRepositoryInterface
     }
 
     /**
-     * {@inheritDoc}
+     * Keep the requested scopes, whatever the grant and the client
      */
     public function finalizeScopes(
         array $scopes,
