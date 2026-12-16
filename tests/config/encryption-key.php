@@ -27,4 +27,5 @@ declare(strict_types=1);
  * @author Manuel Hervouet <manuelh78dev@ik.me>
  */
 
+// phpcs:ignore SlevomatCodingStandard.Variables.UnusedVariable -- read by the file that includes this one
 $encryptionKey = 'KEY';

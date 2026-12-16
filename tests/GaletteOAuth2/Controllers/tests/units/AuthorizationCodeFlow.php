@@ -6,6 +6,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+declare(strict_types=1);
+
 namespace GaletteOAuth2\Controllers\tests\units;
 
 use Galette\Tests\GaletteRoutingTestCase;
@@ -27,8 +29,6 @@ class AuthorizationCodeFlow extends GaletteRoutingTestCase
 
     /**
      * Set up tests
-     *
-     * @return void
      */
     public function setUp(): void
     {
@@ -39,8 +39,6 @@ class AuthorizationCodeFlow extends GaletteRoutingTestCase
 
     /**
      * Tear down tests
-     *
-     * @return void
      */
     public function tearDown(): void
     {
@@ -57,8 +55,6 @@ class AuthorizationCodeFlow extends GaletteRoutingTestCase
      *
      * @param int      $member_id Member ID
      * @param string[] $scopes    Scopes checked on the consent screen
-     *
-     * @return string
      */
     private function getAuthorizationCode(int $member_id, array $scopes): string
     {
@@ -94,8 +90,6 @@ class AuthorizationCodeFlow extends GaletteRoutingTestCase
      * Send a token request
      *
      * @param array<string, string> $params Request parameters
-     *
-     * @return ResponseInterface
      */
     private function requestToken(array $params): ResponseInterface
     {
@@ -138,8 +132,6 @@ class AuthorizationCodeFlow extends GaletteRoutingTestCase
      * Get user data with an access token
      *
      * @param string $access_token Access token
-     *
-     * @return ResponseInterface
      */
     private function requestUser(string $access_token): ResponseInterface
     {
@@ -150,8 +142,6 @@ class AuthorizationCodeFlow extends GaletteRoutingTestCase
 
     /**
      * Test exchanging a code for tokens
-     *
-     * @return void
      */
     public function testTokenFromAuthorizationCode(): void
     {
@@ -166,8 +156,6 @@ class AuthorizationCodeFlow extends GaletteRoutingTestCase
 
     /**
      * Test code exchange requires client secret and same redirect URI
-     *
-     * @return void
      */
     public function testTokenRequiresClientSecretAndRedirectUri(): void
     {
@@ -196,8 +184,6 @@ class AuthorizationCodeFlow extends GaletteRoutingTestCase
 
     /**
      * Test refreshing tokens
-     *
-     * @return void
      */
     public function testRefreshToken(): void
     {
@@ -222,8 +208,6 @@ class AuthorizationCodeFlow extends GaletteRoutingTestCase
 
     /**
      * Test user data follow granted scopes
-     *
-     * @return void
      */
     public function testUserData(): void
     {
@@ -263,8 +247,6 @@ class AuthorizationCodeFlow extends GaletteRoutingTestCase
 
     /**
      * Test user data are sent in member's language, not in the one of client's request
-     *
-     * @return void
      */
     public function testUserDataInMemberLanguage(): void
     {
@@ -303,8 +285,6 @@ class AuthorizationCodeFlow extends GaletteRoutingTestCase
 
     /**
      * Test user data are refused when member is no longer authorized
-     *
-     * @return void
      */
     public function testUserDataRequiresAuthorization(): void
     {

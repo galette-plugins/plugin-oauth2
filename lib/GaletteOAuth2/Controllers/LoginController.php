@@ -273,6 +273,9 @@ final class LoginController extends AbstractPluginController
             ->withStatus(302);
     }
 
+    /**
+     * Log the member out, then redirect to the client
+     */
     #[Route(name: 'oauth2_logout', pattern: '/logout', methods: ['GET', 'POST'], requiresAuth: false)]
     public function logout(Request $request, Response $response): Response
     {

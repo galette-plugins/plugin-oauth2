@@ -6,6 +6,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+declare(strict_types=1);
+
 namespace GaletteOauth2\Authorization\tests\units;
 
 use Analog\Analog;
@@ -24,8 +26,6 @@ class UserHelper extends GaletteTestCase
 
     /**
      * Set up tests
-     *
-     * @return void
      */
     public function setUp(): void
     {
@@ -35,8 +35,6 @@ class UserHelper extends GaletteTestCase
 
     /**
      * Test stripAccents
-     *
-     * @return void
      */
     public function testStripAccents(): void
     {
@@ -50,8 +48,6 @@ class UserHelper extends GaletteTestCase
 
     /**
      * Test getUserData
-     *
-     * @return void
      */
     public function testGetUserData(): void
     {
@@ -273,8 +269,6 @@ class UserHelper extends GaletteTestCase
 
     /**
      * Store a member speaking french
-     *
-     * @return \Galette\Entity\Adherent
      */
     private function getFrenchMember(): \Galette\Entity\Adherent
     {
@@ -298,8 +292,6 @@ class UserHelper extends GaletteTestCase
 
     /**
      * Test user data are translated in member's language, whatever the current one is
-     *
-     * @return void
      */
     public function testGetUserDataInMemberLanguage(): void
     {
@@ -328,8 +320,6 @@ class UserHelper extends GaletteTestCase
 
     /**
      * Test refusal messages are in member's language, and current language is restored
-     *
-     * @return void
      */
     public function testRefusalInMemberLanguage(): void
     {
@@ -357,10 +347,8 @@ class UserHelper extends GaletteTestCase
 
     /**
      * Test requireAdmin
-     *
-     * @return void
      */
-    public function testRequireAdmin()
+    public function testRequireAdmin(): void
     {
         $adh1  = $this->getMemberOne();
 
@@ -389,8 +377,6 @@ class UserHelper extends GaletteTestCase
      * Test with a not found member
      *
      * @param int $member_id Member ID
-     *
-     * @return void
      */
     #[DataProvider('memberNotFoundProvider')]
     public function testMemberNotFound(int $member_id): void
@@ -412,10 +398,8 @@ class UserHelper extends GaletteTestCase
 
     /**
      * Test with an inactive member
-     *
-     * @return void
      */
-    public function testMemberInactive()
+    public function testMemberInactive(): void
     {
         $this->logSuperAdmin();
         $adh = $this->container->make(\Galette\Entity\Adherent::class);
@@ -442,10 +426,8 @@ class UserHelper extends GaletteTestCase
 
     /**
      * Test with a member without an email address
-     *
-     * @return void
      */
-    public function testMemberNoMail()
+    public function testMemberNoMail(): void
     {
         $this->logSuperAdmin();
         $adh = $this->container->make(\Galette\Entity\Adherent::class);
@@ -472,8 +454,6 @@ class UserHelper extends GaletteTestCase
 
     /**
      * Test with a member that is not up-to-date
-     *
-     * @return void
      */
     public function testMemberNotUp2Date(): void
     {
@@ -501,8 +481,6 @@ class UserHelper extends GaletteTestCase
 
     /**
      * Test getAuthorization
-     *
-     * @return void
      */
     public function testGetAuthorizations(): void
     {
@@ -547,8 +525,6 @@ class UserHelper extends GaletteTestCase
 
     /**
      * Test getAuthorization
-     *
-     * @return void
      */
     public function testMergeScopes(): void
     {

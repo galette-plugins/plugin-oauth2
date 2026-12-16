@@ -6,6 +6,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+declare(strict_types=1);
+
 namespace GaletteOAuth2\Controllers\tests\units;
 
 use Galette\Tests\GaletteRoutingTestCase;
@@ -22,8 +24,6 @@ class ApiController extends GaletteRoutingTestCase
 
     /**
      * Set up tests
-     *
-     * @return void
      */
     public function setUp(): void
     {
@@ -34,8 +34,6 @@ class ApiController extends GaletteRoutingTestCase
 
     /**
      * Test user data require a valid access token
-     *
-     * @return void
      */
     public function testUserWithoutValidToken(): void
     {

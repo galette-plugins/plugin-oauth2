@@ -22,21 +22,33 @@ use League\OAuth2\Server\Repositories\AuthCodeRepositoryInterface;
  */
 final class AuthCodeRepository implements AuthCodeRepositoryInterface
 {
+    /**
+     * Persist a new authorization code
+     */
     public function persistNewAuthCode(AuthCodeEntityInterface $authCodeEntity): void
     {
         // Some logic to persist the auth code to a database
     }
 
+    /**
+     * Revoke an authorization code
+     */
     public function revokeAuthCode(string $codeId): void
     {
         // Some logic to revoke the auth code in a database
     }
 
+    /**
+     * Check if an authorization code has been revoked
+     */
     public function isAuthCodeRevoked(string $codeId): bool
     {
         return false; // The auth code has not been revoked
     }
 
+    /**
+     * Create a new authorization code
+     */
     public function getNewAuthCode(): AuthCodeEntityInterface
     {
         return new AuthCodeEntity();

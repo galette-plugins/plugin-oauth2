@@ -6,6 +6,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+declare(strict_types=1);
+
 namespace GaletteOAuth2\Controllers\tests\units;
 
 use Analog\Analog;
@@ -24,8 +26,6 @@ class LoginController extends GaletteRoutingTestCase
 
     /**
      * Set up tests
-     *
-     * @return void
      */
     public function setUp(): void
     {
@@ -50,8 +50,6 @@ class LoginController extends GaletteRoutingTestCase
 
     /**
      * Test display login page
-     *
-     * @return void
      */
     public function testLogin(): void
     {
@@ -86,8 +84,6 @@ class LoginController extends GaletteRoutingTestCase
 
     /**
      * Test login
-     *
-     * @return void
      */
     public function testDoLogin(): void
     {
@@ -146,7 +142,6 @@ class LoginController extends GaletteRoutingTestCase
      * Test login with invalid client_id redirects to error page
      *
      * @param string $client_id Invalid client ID to test
-     * @return void
      */
     #[DataProvider('invalidClientIdsProvider')]
     public function testLoginWithInvalidClientId(string $client_id): void
@@ -194,8 +189,6 @@ class LoginController extends GaletteRoutingTestCase
 
     /**
      * Test login without redirect_url (no client_id in session)
-     *
-     * @return void
      */
     public function testLoginWithoutRedirectUrl(): void
     {
@@ -220,8 +213,6 @@ class LoginController extends GaletteRoutingTestCase
 
     /**
      * Test error page displays correctly
-     *
-     * @return void
      */
     public function testErrorPage(): void
     {
@@ -244,8 +235,6 @@ class LoginController extends GaletteRoutingTestCase
 
     /**
      * Test error page with default message
-     *
-     * @return void
      */
     public function testErrorPageDefaultMessage(): void
     {
@@ -264,8 +253,6 @@ class LoginController extends GaletteRoutingTestCase
 
     /**
      * Test logout redirects to the client logout URL
-     *
-     * @return void
      */
     public function testLogoutRedirectsToClient(): void
     {
@@ -285,8 +272,6 @@ class LoginController extends GaletteRoutingTestCase
 
     /**
      * Test logout without known client redirects to Galette
-     *
-     * @return void
      */
     public function testLogoutWithoutClient(): void
     {
@@ -299,8 +284,6 @@ class LoginController extends GaletteRoutingTestCase
 
     /**
      * Test login with missing credentials
-     *
-     * @return void
      */
     public function testDoLoginWithoutCredentials(): void
     {
@@ -317,8 +300,6 @@ class LoginController extends GaletteRoutingTestCase
 
     /**
      * Test successful login binds the client and renews session identifier
-     *
-     * @return void
      */
     public function testDoLoginSuccess(): void
     {
@@ -356,8 +337,6 @@ class LoginController extends GaletteRoutingTestCase
 
     /**
      * Failed logins are throttled, even the right password is refused afterwards
-     *
-     * @return void
      */
     public function testDoLoginIsThrottled(): void
     {
@@ -393,8 +372,6 @@ class LoginController extends GaletteRoutingTestCase
 
     /**
      * A successful login clears the failures counted on the account
-     *
-     * @return void
      */
     public function testDoLoginSuccessClearsThrottle(): void
     {
@@ -425,8 +402,6 @@ class LoginController extends GaletteRoutingTestCase
 
     /**
      * A member with a second factor is asked for it before the flow goes on
-     *
-     * @return void
      */
     public function testDoLoginWithSecondFactor(): void
     {
@@ -490,8 +465,6 @@ class LoginController extends GaletteRoutingTestCase
 
     /**
      * A recovery code gets through the second factor too
-     *
-     * @return void
      */
     public function testDoTwoFactorWithRecoveryCode(): void
     {
@@ -524,8 +497,6 @@ class LoginController extends GaletteRoutingTestCase
 
     /**
      * Failed codes are throttled, even the right one is refused afterwards
-     *
-     * @return void
      */
     public function testDoTwoFactorIsThrottled(): void
     {
@@ -556,8 +527,6 @@ class LoginController extends GaletteRoutingTestCase
 
     /**
      * With nothing pending, the second factor is not a page anyone can sit on
-     *
-     * @return void
      */
     public function testTwoFactorNeedsAPendingLogin(): void
     {

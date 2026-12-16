@@ -23,21 +23,33 @@ use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
  */
 final class AccessTokenRepository implements AccessTokenRepositoryInterface
 {
+    /**
+     * Persist a new access token
+     */
     public function persistNewAccessToken(AccessTokenEntityInterface $accessTokenEntity): void
     {
         // Some logic here to save the access token to a database
     }
 
+    /**
+     * Revoke an access token
+     */
     public function revokeAccessToken(string $tokenId): void
     {
         // Some logic here to revoke the access token
     }
 
+    /**
+     * Check if an access token has been revoked
+     */
     public function isAccessTokenRevoked(string $tokenId): bool
     {
         return false; // Access token hasn't been revoked
     }
 
+    /**
+     * Create a new access token
+     */
     public function getNewToken(
         ClientEntityInterface $clientEntity,
         array $scopes,

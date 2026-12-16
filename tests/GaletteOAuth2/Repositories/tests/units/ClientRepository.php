@@ -6,6 +6,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+declare(strict_types=1);
+
 namespace GaletteOAuth2\Repositories\tests\units;
 
 use Analog\Analog;
@@ -24,8 +26,6 @@ class ClientRepository extends GaletteTestCase
 
     /**
      * Set up tests
-     *
-     * @return void
      */
     public function setUp(): void
     {
@@ -68,7 +68,6 @@ class ClientRepository extends GaletteTestCase
      * Test clientExists with valid client IDs
      *
      * @param string $client_id Client ID to test
-     * @return void
      */
     #[DataProvider('validClientIdsProvider')]
     public function testClientExistsWithValidClients(string $client_id): void
@@ -84,7 +83,6 @@ class ClientRepository extends GaletteTestCase
      * Test clientExists with invalid client IDs
      *
      * @param string|null $client_id Client ID to test
-     * @return void
      */
     #[DataProvider('invalidClientIdsProvider')]
     public function testClientExistsWithInvalidClients(?string $client_id): void
@@ -98,8 +96,6 @@ class ClientRepository extends GaletteTestCase
 
     /**
      * Test the redirect URI always comes from the configuration
-     *
-     * @return void
      */
     public function testGetClientEntityUsesConfiguredRedirectUri(): void
     {
@@ -134,8 +130,6 @@ class ClientRepository extends GaletteTestCase
 
     /**
      * Test a client without configured redirect URI is refused
-     *
-     * @return void
      */
     public function testClientWithoutRedirectUriIsRefused(): void
     {
@@ -156,8 +150,6 @@ class ClientRepository extends GaletteTestCase
 
     /**
      * Test client secret validation
-     *
-     * @return void
      */
     public function testValidateClient(): void
     {
@@ -174,8 +166,6 @@ class ClientRepository extends GaletteTestCase
 
     /**
      * Test client without its own password is refused, even with the global one
-     *
-     * @return void
      */
     public function testValidateClientWithoutPassword(): void
     {
@@ -190,8 +180,6 @@ class ClientRepository extends GaletteTestCase
 
     /**
      * Test client with the default example password is refused
-     *
-     * @return void
      */
     public function testValidateClientWithDefaultPassword(): void
     {

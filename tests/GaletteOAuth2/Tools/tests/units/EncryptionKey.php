@@ -6,6 +6,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+declare(strict_types=1);
+
 namespace GaletteOAuth2\Tools\tests\units;
 
 use Defuse\Crypto\Key;
@@ -23,8 +25,6 @@ class EncryptionKey extends TestCase
 
     /**
      * Set up tests
-     *
-     * @return void
      */
     public function setUp(): void
     {
@@ -34,8 +34,6 @@ class EncryptionKey extends TestCase
 
     /**
      * Tear down tests
-     *
-     * @return void
      */
     public function tearDown(): void
     {
@@ -48,8 +46,6 @@ class EncryptionKey extends TestCase
      *
      * @param ?string $config_key Key in config.yml, if any
      * @param ?string $file_key   Key in encryption-key.php, if any
-     *
-     * @return Config
      */
     private function writeConfig(?string $config_key, ?string $file_key): Config
     {
@@ -71,8 +67,6 @@ class EncryptionKey extends TestCase
 
     /**
      * Test key from configuration file
-     *
-     * @return void
      */
     public function testLoadFromConfig(): void
     {
@@ -87,8 +81,6 @@ class EncryptionKey extends TestCase
 
     /**
      * Test key from PHP file, configuration still has the example value
-     *
-     * @return void
      */
     public function testLoadFromFile(): void
     {
@@ -109,8 +101,6 @@ class EncryptionKey extends TestCase
 
     /**
      * Test missing key
-     *
-     * @return void
      */
     public function testMissingKey(): void
     {
@@ -123,8 +113,6 @@ class EncryptionKey extends TestCase
 
     /**
      * Test invalid key
-     *
-     * @return void
      */
     public function testInvalidKey(): void
     {

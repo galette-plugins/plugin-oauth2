@@ -47,6 +47,9 @@ final class ApiController extends AbstractPluginController
     #[Inject]
     protected UserHelper $userHelper;
 
+    /**
+     * Get authenticated member information
+     */
     #[Route(name: 'oauth2_user', pattern: '/user', requiresAuth: false)]
     public function user(Request $request, Response $response): Response|ResponseInterface
     {

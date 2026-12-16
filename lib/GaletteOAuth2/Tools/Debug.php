@@ -30,6 +30,9 @@ final class Debug
         'code_verifier',
     ];
 
+    /**
+     * Export a variable as short array syntax
+     */
     public static function printVar(mixed $expression): string
     {
         $export = print_r($expression, return: true);
@@ -43,6 +46,9 @@ final class Debug
         return preg_replace(array_keys($patterns), array_values($patterns), $export);
     }
 
+    /**
+     * Log a debug message
+     */
     public static function log(string $txt): void
     {
         Analog::log(
@@ -68,6 +74,9 @@ final class Debug
         return $params;
     }
 
+    /**
+     * Log the route and the parameters of a request, sensitive values masked
+     */
     public static function logRequest(string $fct, Request $request): void
     {
         $msg = sprintf(
