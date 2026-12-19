@@ -58,7 +58,7 @@ Son mot de passe reste dans Galette. Les autres sites ne le voient jamais.
 
 ## Envie d'essayer ?
 
-Le plugin est libre et gratuit. Téléchargez-le avec les boutons en haut de cette
+Le plugin est libre et gratuit. Téléchargez-le avec le bouton en haut de cette
 page, puis suivez la documentation.
 
 **[Lire la documentation](documentation.html)** [Poser une question](https://github.com/galette-plugins/plugin-oauth2/issues)

@@ -56,7 +56,7 @@ Their password stays in Galette. The other sites never see it.
 
 ## Ready to try?
 
-The plugin is free and open source. Download it with the buttons at the top of
+The plugin is free and open source. Download it with the button at the top of
 this page, then follow the documentation.
 
 **[Read the documentation](documentation.html)** [Ask a question](https://github.com/galette-plugins/plugin-oauth2/issues)
