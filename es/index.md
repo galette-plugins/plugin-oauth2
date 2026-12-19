@@ -1,81 +1,82 @@
 ---
 title: Galette OAuth2
-description: One account for all the websites of your association
+description: Una sola cuenta para todos los sitios web de su asociación
 ---
 
-Your website, your shared files, your forum: members log in everywhere with the
-login and password they already have in Galette.
+Su sitio web, sus archivos compartidos, su foro: los miembros inician sesión en
+todas partes con el usuario y la contraseña que ya tienen en Galette.
 
-![The files of a sports club, with a single button: Log in with
+![Los archivos de un club deportivo, con un solo botón para iniciar sesión con
 Galette](images/home/cloud-login.png)
 
-## Nothing new to remember
+## Nada nuevo que recordar
 
-* **One button on your site** Members click on it, and Galette opens.
-* **Their usual password** With their second factor, if they have turned it on
-  in Galette.
-* **They are in** On most sites, their account is created the first time they
-  come.
+* **Un botón en su sitio** Los miembros hacen clic en él y se abre Galette.
+* **Su contraseña habitual** Con el segundo factor, si lo han activado en
+  Galette.
+* **Ya están dentro** En la mayoría de los sitios, su cuenta se crea la primera
+  vez que entran.
 
-![Galette asks for the usual login and password, to open the files of the
+![Galette pide el usuario y la contraseña habituales para abrir los archivos del
 club](images/home/galette-login.png)
 
-## What will you open to your members?
+## ¿Qué va a abrir a sus miembros?
 
-### Your website
+### Su sitio web
 
-Pages for members only, or articles written by several people, with
-[WordPress](https://wordpress.org/) or [Drupal](https://www.drupal.org/).
+Páginas solo para miembros, o artículos escritos entre varias personas, con
+[WordPress](https://wordpress.org/) o [Drupal](https://www.drupal.org/).
 
-### Your files
+### Sus archivos
 
-Minutes, schedules and photos in one place, with
+Actas, calendarios y fotos en un mismo lugar, con
 [Nextcloud](https://nextcloud.com/).
 
-### Your discussions
+### Sus debates
 
-A forum without one more registration, with [Flarum](https://flarum.org/).
+Un foro sin un registro más, con [Flarum](https://flarum.org/).
 
-### Your know-how
+### Sus conocimientos
 
-Guides that members write together, with [DokuWiki](https://www.dokuwiki.org/).
+Guías que los miembros escriben juntos, con
+[DokuWiki](https://www.dokuwiki.org/).
 
-![The login page of a WordPress site, with its Sign in with Galette
-button](images/home/website-login.png)
+![La página de inicio de sesión de un sitio WordPress, con el botón para iniciar
+sesión con Galette](images/home/website-login.png)
 
-## You decide who comes in
+## Usted decide quién entra
 
-* **For each site** All active members, only those whose membership is up to
-  date, or only your team.
-* **One place to manage** A member deactivated in Galette can no longer log in
-  with it, on any site.
-* **Groups can follow** Coaches find the folder of the coaches, if the site
-  handles groups.
+* **Para cada sitio** Todos los miembros activos, solo los que están al día con
+  su cuota, o solo su equipo.
+* **Un solo lugar que gestionar** Un miembro desactivado en Galette ya no puede
+  iniciar sesión con ella en ningún sitio.
+* **Los grupos también pueden servir** Los entrenadores encuentran la carpeta de
+  los entrenadores, si el sitio gestiona grupos.
 
-![A folder shared with the coaches of the club, in
+![Una carpeta compartida con los entrenadores del club, en
 Nextcloud](images/home/cloud-files.png)
 
-## Members know what they share
+## Los miembros saben lo que comparten
 
-Before the first page opens, Galette lists what the site asks for: name, email
-address, groups… Members accept or cancel.
+Antes de abrir el sitio por primera vez, Galette muestra lo que este solicita:
+nombre, correo electrónico, grupos… Los miembros aceptan o cancelan.
 
-Their password stays in Galette. The other sites never see it.
+Su contraseña se queda en Galette. Los demás sitios nunca la ven.
 
-![The site asks for basic information and for the groups of the member, who can
-allow or cancel](images/home/consent.png)
+![El sitio solicita la información básica y los grupos del miembro, que puede
+aceptar o cancelar](images/home/consent.png)
 
-## Ready to try?
+## ¿Quiere probarlo?
 
-The plugin is free and open source. Download it with the button at the top of
-this page, then follow the documentation.
+El plugin es libre y gratuito. Descárguelo con el botón situado en la parte
+superior de esta página y siga la documentación.
 
-**[Read the documentation](documentation.html)** [Ask a
-question](https://github.com/galette-plugins/plugin-oauth2/issues)
+**[Leer la documentación](documentation.html)** [Hacer una
+pregunta](https://github.com/galette-plugins/plugin-oauth2/issues)
 
-### Who can set it up?
+### ¿Quién puede instalarlo?
 
-Someone at ease with the hosting of your sites: there are keys to create and a
-file to fill in. Each site also needs an extension that can log in with
-“OAuth2”, the name of this technique. Once it is done, members have nothing to
-install.
+Alguien que se maneje bien con el alojamiento de sus sitios: hay que crear unas
+claves y rellenar un archivo. Cada sitio necesita también una extensión que
+permita iniciar sesión con «OAuth2», el nombre de esta técnica. Una vez hecho,
+los miembros no tienen que instalar nada.
