@@ -1,18 +1,17 @@
 ---
 title: Dokumentacija
-description: Set up the plugin, then connect your sites
+description: Postavite dodatak, a zatim povežite svoje stranice
 ---
 
-This page is about version 3.1, for Galette 1.3.
+Ova stranica opisuje verziju 3.1 za Galette 1.3.
 
 ## Postavljanje
 
-Download the plugin and put it in the `plugins` directory of Galette, as
-explained in the [Galette
-manual](https://doc.galette.eu/en/master/plugins/index.html).
+Preuzmite dodatak i stavite ga u mapu `plugins` u Galette, kako je objašnjeno u
+[Galetteovom priručniku](https://doc.galette.eu/en/master/plugins/index.html).
 
-Only if you use the source code instead of the released archive, install its
-dependencies:
+Samo ako umjesto objavljene arhive koristite izvorni kod, instalirajte njegove
+ovisnosti:
 
 ```
 cd plugin-oauth2
@@ -21,10 +20,10 @@ composer install --no-dev
 
 ## Podešavanje
 
-All the files below are in the `config` directory of the plugin. Keep a copy of
-them: you will have to put them back when you update the plugin.
+Sve datoteke navedene u nastavku nalaze se u mapi `config` dodatka. Sačuvajte
+njihovu kopiju: morat ćete ih vratiti kad ažurirate dodatak.
 
-### Create the keys
+### Izrada ključeva
 
 ```
 cd plugin-oauth2/config
@@ -34,12 +33,13 @@ chmod 660 *.key
 php ../vendor/bin/generate-defuse-key
 ```
 
-The web server must be able to read both `.key` files. The last command displays
-a long string: copy it in `encryption-key.php`, in place of `KEY`.
+Web-poslužitelj mora moći čitati obje `.key` datoteke. Posljednja naredba
+ispisuje dugačak niz: kopirajte ga u `encryption-key.php`, umjesto `KEY`.
 
-### Declare your sites
+### Prijava vaših stranica
 
-Rename `config.yml.dist` to `config.yml`, and write one entry for each site:
+Preimenujte `config.yml.dist` u `config.yml` i napišite po jedan unos za svaku
+stranicu:
 
 ```
 global:
@@ -61,60 +61,58 @@ galette_nc:
         - member:groups
 ```
 
-The name of an entry must start with `galette_`. It is the identifier (client
-ID) to give to the site, and `password` is the secret. These settings are
-mandatory:
+Naziv unosa mora počinjati s `galette_`. To je identifikator (client ID) koji
+unosite na stranici, a `password` je tajna. Ove su postavke obavezne:
 
-* `password`: a different one for each site. The `abc123` one of older examples
-  is refused.
-* `redirect_uri`: the address the site sends members back to, exactly as the
-  site gives it. Use a list if there are several.
+* `password`: različit za svaku stranicu. Vrijednost `abc123` iz starijih
+  primjera odbija se.
+* `redirect_uri`: adresa na koju stranica vraća članove, točno onako kako je
+  stranica navodi. Ako ih ima više, koristite popis.
 
-The others are optional:
+Ostale su neobavezne:
 
-* `title`: the name of the site, displayed to members when they log in.
-* `redirect_logout`: where to send members after they log out. Without it, they
-  go to the home page of Galette.
-* `authorize`: who can log in, see below.
-* `scopes`: what Galette sends to the site, see below.
-* `legacy_data`: set it to `true` to send data as before version 3.0.0.
+* `title`: naziv stranice koji se članovima prikazuje pri prijavi.
+* `redirect_logout`: kamo poslati članove nakon odjave. Bez te postavke odlaze
+  na početnu stranicu Galette.
+* `authorize`: tko se može prijaviti, vidi u nastavku.
+* `scopes`: što Galette šalje stranici, vidi u nastavku.
+* `legacy_data`: postavite na `true` za slanje podataka kao prije verzije 3.0.0.
 
-### Who can log in
+### Tko se može prijaviti
 
-* `active`: all active members.
-* `uptodate`: active members whose membership is up to date.
-* `teamonly`: the team only, that is administrators, staff members and group
-  managers. This is the default.
+* `active`: svi aktivni članovi.
+* `uptodate`: aktivni članovi s podmirenom članarinom.
+* `teamonly`: samo tim, odnosno administratori, članovi uprave i voditelji
+  grupa. To je zadana vrijednost.
 
-In all cases, members need a valid email address in Galette.
+U svim slučajevima članovi u Galette moraju imati valjanu e-mail adresu.
 
-### What the site receives
+### Što stranica prima
 
-The `member` scope is always sent. Add the others your site needs:
+Opseg `member` uvijek se šalje. Dodajte ostale koje vaša stranica treba:
 
-* `member`: identifier, name, login, email address, language and status.
-* `member:personal`: birth date and place, gender, job and GPG identifier.
-* `member:localization`: country, region, town and zip code.
-* `member:localization:precise`: full address.
-* `member:phones`: phone and mobile phone numbers.
-* `member:socials`: social networks.
-* `member:groups`: groups of the member, with their status, and `admin`,
-  `staff`, `groupmanager` or `uptodate` when they apply.
-* `member:due_date`: end date of the membership.
+* `member`: identifikator, ime, korisničko ime, e-mail adresa, jezik i status.
+* `member:personal`: datum i mjesto rođenja, spol, zanimanje i GPG
+  identifikator.
+* `member:localization`: država, regija, mjesto i poštanski broj.
+* `member:localization:precise`: puna adresa.
+* `member:phones`: brojevi fiksnog i mobilnog telefona.
+* `member:socials`: društvene mreže.
+* `member:groups`: grupe člana, s njihovim statusom, te `admin`, `staff`,
+  `groupmanager` ili `uptodate` kad je primjenjivo.
+* `member:due_date`: datum isteka članstva.
 
-## Set up your sites
+## Postavljanje vaših stranica
 
-Each site needs four addresses. Replace the beginning with the address of your
-Galette:
+Svaka stranica treba četiri adrese. Početak zamijenite adresom svoje Galette:
 
-* `https://galette.example.org/plugins/oauth2/authorize`: authorization.
-* `https://galette.example.org/plugins/oauth2/access_token`: access token.
-* `https://galette.example.org/plugins/oauth2/user`: information about the
-  member.
-* `https://galette.example.org/plugins/oauth2/logout`: logout.
+* `https://galette.example.org/plugins/oauth2/authorize`: autorizacija.
+* `https://galette.example.org/plugins/oauth2/access_token`: pristupni token.
+* `https://galette.example.org/plugins/oauth2/user`: podaci o članu.
+* `https://galette.example.org/plugins/oauth2/logout`: odjava.
 
-Here is where to set them on some sites. Do not copy the secret of these
-pictures: use the one you have written in `config.yml`.
+Ovdje se postavljaju na nekim stranicama. Nemojte kopirati tajnu s ovih slika:
+koristite onu koju ste upisali u `config.yml`.
 
 Flarum:
 
@@ -124,42 +122,44 @@ Nextcloud:
 
 ![Primjer postavki Nextclouda](examples/nextcloud.png)
 
-WordPress, with the Authorizer plugin. Write `username` instead of `login` as
-the attribute containing the username:
+WordPress, s dodatkom Authorizer. Kao atribut koji sadrži korisničko ime upišite
+`username` umjesto `login`:
 
-![WordPress configuration example](examples/wordpress.png)
+![Primjer postavki WordPressa](examples/wordpress.png)
 
 Drupal CMS:
 
-![Drupal CMS configuration example](examples/drupal.png)
+![Primjer postavki Drupal CMS-a](examples/drupal.png)
 
 DokuWiki:
 
-![DokuWiki configuration example](examples/dokuwiki.png)
+![Primjer postavki DokuWikija](examples/dokuwiki.png)
 
-## Update from an older version
+## Ažuriranje sa starije verzije
 
-### From version 3.0
+### S verzije 3.0
 
-* Every site must have its own `password` and its `redirect_uri`, or it is
-  refused. The reason is written in the logs of Galette.
-* The `password` of the `global` entry is no longer used.
-* Members can uncheck what they do not want to send to the site.
-* Members already logged in have to log in again.
+* Svaka stranica mora imati vlastiti `password` i svoj `redirect_uri`, inače se
+  odbija. Razlog je zapisan u Galetteovim zapisnicima.
+* Vrijednost `password` u unosu `global` više se ne koristi.
+* Članovi mogu isključiti ono što ne žele poslati stranici.
+* Već prijavljeni članovi moraju se ponovno prijaviti.
 
-### From version 2
+### S verzije 2
 
-Do the above as well, then:
+Učinite i sve gore navedeno, a zatim:
 
-* In `config.yml`, rename `options` to `authorize`.
-* Add the `scopes` your sites need: some data they received may be missing.
-* Groups are now those of Galette. The `#GROUPS:…#` line in the information of a
-  member is no longer read, unless `legacy_data` is set.
-* The status of the member is no longer the first group, and group names are
-  sent as they are in Galette.
-* If a site relies on the former data, add `legacy_data: true` to its entry.
+* U `config.yml` preimenujte `options` u `authorize`.
+* Dodajte `scopes` koje vaše stranice trebaju: neki podaci koje su primale mogu
+  nedostajati.
+* Grupe su sada one iz Galette. Redak `#GROUPS:…#` u podacima člana više se ne
+  čita, osim ako je postavljen `legacy_data`.
+* Status člana više nije prva grupa, a nazivi grupa šalju se onakvi kakvi su u
+  Galette.
+* Ako stranica ovisi o prijašnjim podacima, njezinu unosu dodajte
+  `legacy_data: true`.
 
-## More about OAuth2
+## Više o OAuth2
 
-* [OAuth 2.0 Server](https://oauth2.thephpleague.com/), the library the plugin
-  uses
+* [OAuth 2.0 Server](https://oauth2.thephpleague.com/), biblioteka koju dodatak
+  koristi
