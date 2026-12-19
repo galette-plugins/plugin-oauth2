@@ -1,81 +1,78 @@
 ---
 title: Galette OAuth2
-description: One account for all the websites of your association
+description: En račun za vsa spletna mesta vašega društva
 ---
 
-Your website, your shared files, your forum: members log in everywhere with the
-login and password they already have in Galette.
+Vaše spletno mesto, vaše datoteke v skupni rabi, vaš forum: člani se povsod
+prijavijo z uporabniškim imenom in geslom, ki ju že imajo v Galette.
 
-![The files of a sports club, with a single button: Log in with
+![Datoteke športnega kluba z enim samim gumbom za prijavo z
 Galette](images/home/cloud-login.png)
 
-## Nothing new to remember
+## Nič novega si ni treba zapomniti
 
-* **One button on your site** Members click on it, and Galette opens.
-* **Their usual password** With their second factor, if they have turned it on
-  in Galette.
-* **They are in** On most sites, their account is created the first time they
-  come.
+* **En gumb na vašem spletnem mestu** Član ga klikne in odpre se Galette.
+* **Običajno geslo** Z drugim faktorjem, če ga je član vklopil v Galette.
+* **Vrata so odprta** Na večini spletnih mest se račun ustvari ob prvem obisku.
 
-![Galette asks for the usual login and password, to open the files of the
-club](images/home/galette-login.png)
+![Galette zahteva običajno uporabniško ime in geslo, da odpre datoteke
+kluba](images/home/galette-login.png)
 
-## What will you open to your members?
+## Kaj boste odprli svojim članom?
 
-### Your website
+### Vaše spletno mesto
 
-Pages for members only, or articles written by several people, with
-[WordPress](https://wordpress.org/) or [Drupal](https://www.drupal.org/).
+Strani samo za člane ali članki, ki jih piše več ljudi, z
+[WordPress](https://wordpress.org/) ali [Drupal](https://www.drupal.org/).
 
-### Your files
+### Vaše datoteke
 
-Minutes, schedules and photos in one place, with
+Zapisniki, urniki in fotografije na enem mestu, z
 [Nextcloud](https://nextcloud.com/).
 
-### Your discussions
+### Vaše razprave
 
-A forum without one more registration, with [Flarum](https://flarum.org/).
+Forum brez dodatne registracije, s [Flarum](https://flarum.org/).
 
-### Your know-how
+### Vaše znanje
 
-Guides that members write together, with [DokuWiki](https://www.dokuwiki.org/).
+Vodniki, ki jih člani pišejo skupaj, z [DokuWiki](https://www.dokuwiki.org/).
 
-![The login page of a WordPress site, with its Sign in with Galette
-button](images/home/website-login.png)
+![Prijavna stran spletnega mesta WordPress z gumbom za prijavo z
+Galette](images/home/website-login.png)
 
-## You decide who comes in
+## Vi odločate, kdo lahko vstopi
 
-* **For each site** All active members, only those whose membership is up to
-  date, or only your team.
-* **One place to manage** A member deactivated in Galette can no longer log in
-  with it, on any site.
-* **Groups can follow** Coaches find the folder of the coaches, if the site
-  handles groups.
+* **Za vsako spletno mesto** Vsi aktivni člani, samo tisti s plačano članarino
+  ali samo vaša ekipa.
+* **Upravljanje na enem mestu** Član, ki je v Galette deaktiviran, se z njo ne
+  more več prijaviti na nobenem spletnem mestu.
+* **Tudi skupine se lahko prenesejo** Trenerji najdejo mapo trenerjev, če
+  spletno mesto podpira skupine.
 
-![A folder shared with the coaches of the club, in
-Nextcloud](images/home/cloud-files.png)
+![Mapa v skupni rabi s trenerji kluba v Nextcloud](images/home/cloud-files.png)
 
-## Members know what they share
+## Člani vedo, kaj delijo
 
-Before the first page opens, Galette lists what the site asks for: name, email
-address, groups… Members accept or cancel.
+Pred prvim odprtjem spletnega mesta Galette prikaže, kaj to zahteva: ime,
+e-poštni naslov, skupine … Član sprejme ali prekliče.
 
-Their password stays in Galette. The other sites never see it.
+Geslo ostane v Galette. Druga spletna mesta ga nikoli ne vidijo.
 
-![The site asks for basic information and for the groups of the member, who can
-allow or cancel](images/home/consent.png)
+![Spletno mesto zahteva osnovne podatke in skupine člana, ki lahko to dovoli ali
+prekliče](images/home/consent.png)
 
-## Ready to try?
+## Želite poskusiti?
 
-The plugin is free and open source. Download it with the button at the top of
-this page, then follow the documentation.
+Vtičnik je prost in brezplačen. Prenesite ga z gumbom na vrhu te strani, nato
+sledite dokumentaciji.
 
-**[Read the documentation](documentation.html)** [Ask a
-question](https://github.com/galette-plugins/plugin-oauth2/issues)
+**[Preberite dokumentacijo](documentation.html)** [Postavite
+vprašanje](https://github.com/galette-plugins/plugin-oauth2/issues)
 
-### Who can set it up?
+### Kdo ga lahko namesti?
 
-Someone at ease with the hosting of your sites: there are keys to create and a
-file to fill in. Each site also needs an extension that can log in with
-“OAuth2”, the name of this technique. Once it is done, members have nothing to
-install.
+Nekdo, ki se znajde pri gostovanju vaših spletnih mest: ustvariti je treba
+ključe in izpolniti datoteko. Vsako spletno mesto potrebuje tudi razširitev, ki
+omogoča prijavo z »OAuth2«, kot se imenuje ta tehnika. Ko je to urejeno, članom
+ni treba ničesar nameščati.
