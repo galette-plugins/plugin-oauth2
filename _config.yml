@@ -1,7 +1,7 @@
 remote_theme: galette/theme-ghpages
 title: Galette OAuth2
 description: One account for all the websites of your association
-maintainer: community
+maintainer: core
 # No version here: it comes from the latest GitHub release. Nor a nightly URL:
 # the theme links galette.eu, which redirects to galette/nightly.
 plugin:
