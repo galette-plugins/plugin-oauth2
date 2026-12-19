@@ -1,12 +1,17 @@
 remote_theme: galette/theme-ghpages
-title: Galette oAuth2
-description: Galette oAuth2 server
+title: Galette OAuth2
+description: One account for all the websites of your association
 maintainer: community
 # No version here: it comes from the latest GitHub release. Nor a nightly URL:
 # the theme links galette.eu, which redirects to galette/nightly.
 plugin:
   archive: galette-plugin-oauth2
   min_galette: "1.3.0"
+# Pages shown as a presentation, with the colour of each band, and the plugins
+# they suggest at the end.
+landing:
+  home: [black, yellow, grey, black, yellow]
+related: [objectslend, events]
 # No `lang` here: the theme takes it from the first path segment, and a `lang` in
 # the defaults would override that for every page, translated ones included.
 defaults:
