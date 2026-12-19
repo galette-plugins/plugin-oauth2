@@ -1,18 +1,18 @@
 ---
 title: Documentation
-description: Set up the plugin, then connect your sites
+description: Installer le plugin, puis connecter vos sites
 ---
 
-This page is about version 3.1, for Galette 1.3.
+Cette page concerne la version 3.1, pour Galette 1.3.
 
-## Configuration
+## Installation
 
-Download the plugin and put it in the `plugins` directory of Galette, as
-explained in the [Galette
-manual](https://doc.galette.eu/en/master/plugins/index.html).
+Téléchargez le plugin et placez-le dans le dossier `plugins` de Galette, comme
+expliqué dans le [manuel de
+Galette](https://doc.galette.eu/en/master/plugins/index.html).
 
-Only if you use the source code instead of the released archive, install its
-dependencies:
+Seulement si vous utilisez le code source au lieu de l'archive publiée,
+installez ses dépendances :
 
 ```
 cd plugin-oauth2
@@ -21,10 +21,10 @@ composer install --no-dev
 
 ## Configuration
 
-All the files below are in the `config` directory of the plugin. Keep a copy of
-them: you will have to put them back when you update the plugin.
+Tous les fichiers ci-dessous sont dans le dossier `config` du plugin. Gardez-en
+une copie : il faudra les remettre en place à chaque mise à jour du plugin.
 
-### Create the keys
+### Créer les clés
 
 ```
 cd plugin-oauth2/config
@@ -34,12 +34,13 @@ chmod 660 *.key
 php ../vendor/bin/generate-defuse-key
 ```
 
-The web server must be able to read both `.key` files. The last command displays
-a long string: copy it in `encryption-key.php`, in place of `KEY`.
+Le serveur web doit pouvoir lire les deux fichiers `.key`. La dernière commande
+affiche une longue chaîne : copiez-la dans `encryption-key.php`, à la place de
+`KEY`.
 
-### Declare your sites
+### Déclarer vos sites
 
-Rename `config.yml.dist` to `config.yml`, and write one entry for each site:
+Renommez `config.yml.dist` en `config.yml`, et écrivez une entrée par site :
 
 ```
 global:
@@ -61,105 +62,111 @@ galette_nc:
         - member:groups
 ```
 
-The name of an entry must start with `galette_`. It is the identifier (client
-ID) to give to the site, and `password` is the secret. These settings are
-mandatory:
+Le nom d'une entrée doit commencer par `galette_`. C'est l'identifiant (client
+ID) à donner au site, et `password` est le secret. Ces réglages sont
+obligatoires :
 
-* `password`: a different one for each site. The `abc123` one of older examples
-  is refused.
-* `redirect_uri`: the address the site sends members back to, exactly as the
-  site gives it. Use a list if there are several.
+* `password` : différent pour chaque site. Le `abc123` des anciens exemples est
+  refusé.
+* `redirect_uri` : l'adresse où le site renvoie les adhérents, exactement comme
+  le site la donne. Utilisez une liste s'il y en a plusieurs.
 
-The others are optional:
+Les autres sont facultatifs :
 
-* `title`: the name of the site, displayed to members when they log in.
-* `redirect_logout`: where to send members after they log out. Without it, they
-  go to the home page of Galette.
-* `authorize`: who can log in, see below.
-* `scopes`: what Galette sends to the site, see below.
-* `legacy_data`: set it to `true` to send data as before version 3.0.0.
+* `title` : le nom du site, affiché aux adhérents quand ils se connectent.
+* `redirect_logout` : où envoyer les adhérents après leur déconnexion. Sans ce
+  réglage, ils arrivent sur l'accueil de Galette.
+* `authorize` : qui peut se connecter, voir ci-dessous.
+* `scopes` : ce que Galette envoie au site, voir ci-dessous.
+* `legacy_data` : mettez `true` pour envoyer les données comme avant la version
+  3.0.0.
 
-### Who can log in
+### Qui peut se connecter
 
-* `active`: all active members.
-* `uptodate`: active members whose membership is up to date.
-* `teamonly`: the team only, that is administrators, staff members and group
-  managers. This is the default.
+* `active` : tous les adhérents actifs.
+* `uptodate` : les adhérents actifs et à jour de cotisation.
+* `teamonly` : l'équipe seulement, c'est-à-dire les administrateurs, les membres
+  du bureau et les responsables de groupes. C'est la valeur par défaut.
 
-In all cases, members need a valid email address in Galette.
+Dans tous les cas, l'adhérent doit avoir une adresse de courriel valide dans
+Galette.
 
-### What the site receives
+### Ce que le site reçoit
 
-The `member` scope is always sent. Add the others your site needs:
+Le scope `member` est toujours envoyé. Ajoutez les autres selon les besoins de
+votre site :
 
-* `member`: identifier, name, login, email address, language and status.
-* `member:personal`: birth date and place, gender, job and GPG identifier.
-* `member:localization`: country, region, town and zip code.
-* `member:localization:precise`: full address.
-* `member:phones`: phone and mobile phone numbers.
-* `member:socials`: social networks.
-* `member:groups`: groups of the member, with their status, and `admin`,
-  `staff`, `groupmanager` or `uptodate` when they apply.
-* `member:due_date`: end date of the membership.
+* `member` : identifiant, nom, login, adresse de courriel, langue et statut.
+* `member:personal` : date et lieu de naissance, genre, profession et
+  identifiant GPG.
+* `member:localization` : pays, région, ville et code postal.
+* `member:localization:precise` : adresse complète.
+* `member:phones` : numéros de téléphone fixe et mobile.
+* `member:socials` : réseaux sociaux.
+* `member:groups` : groupes de l'adhérent, avec leur statut, ainsi que `admin`,
+  `staff`, `groupmanager` ou `uptodate` le cas échéant.
+* `member:due_date` : date de fin d'adhésion.
 
-## Set up your sites
+## Configurer vos sites
 
-Each site needs four addresses. Replace the beginning with the address of your
-Galette:
+Chaque site a besoin de quatre adresses. Remplacez le début par l'adresse de
+votre Galette :
 
-* `https://galette.example.org/plugins/oauth2/authorize`: authorization.
-* `https://galette.example.org/plugins/oauth2/access_token`: access token.
-* `https://galette.example.org/plugins/oauth2/user`: information about the
-  member.
-* `https://galette.example.org/plugins/oauth2/logout`: logout.
+* `https://galette.example.org/plugins/oauth2/authorize` : autorisation.
+* `https://galette.example.org/plugins/oauth2/access_token` : jeton d'accès.
+* `https://galette.example.org/plugins/oauth2/user` : informations sur
+  l'adhérent.
+* `https://galette.example.org/plugins/oauth2/logout` : déconnexion.
 
-Here is where to set them on some sites. Do not copy the secret of these
-pictures: use the one you have written in `config.yml`.
+Voici où les indiquer sur quelques sites. Ne recopiez pas le secret de ces
+images : utilisez celui que vous avez écrit dans `config.yml`.
 
-Flarum:
+Flarum :
 
 ![Exemple de configuration Flarum](examples/flarum.png)
 
-Nextcloud:
+Nextcloud :
 
 ![Exemple de configuration Nextcloud](examples/nextcloud.png)
 
-WordPress, with the Authorizer plugin. Write `username` instead of `login` as
-the attribute containing the username:
+WordPress, avec l'extension Authorizer. Écrivez `username` au lieu de `login`
+pour l'attribut qui contient l'identifiant :
 
-![WordPress configuration example](examples/wordpress.png)
+![Exemple de configuration WordPress](examples/wordpress.png)
 
-Drupal CMS:
+Drupal CMS :
 
-![Drupal CMS configuration example](examples/drupal.png)
+![Exemple de configuration Drupal CMS](examples/drupal.png)
 
-DokuWiki:
+DokuWiki :
 
-![DokuWiki configuration example](examples/dokuwiki.png)
+![Exemple de configuration DokuWiki](examples/dokuwiki.png)
 
-## Update from an older version
+## Mettre à jour depuis une version plus ancienne
 
-### From version 3.0
+### Depuis la version 3.0
 
-* Every site must have its own `password` and its `redirect_uri`, or it is
-  refused. The reason is written in the logs of Galette.
-* The `password` of the `global` entry is no longer used.
-* Members can uncheck what they do not want to send to the site.
-* Members already logged in have to log in again.
+* Chaque site doit avoir son propre `password` et son `redirect_uri`, sinon il
+  est refusé. La raison est écrite dans les journaux de Galette.
+* Le `password` de l'entrée `global` n'est plus utilisé.
+* Les adhérents peuvent décocher ce qu'ils ne veulent pas envoyer au site.
+* Les adhérents déjà connectés devront se reconnecter.
 
-### From version 2
+### Depuis la version 2
 
-Do the above as well, then:
+Faites aussi ce qui précède, puis :
 
-* In `config.yml`, rename `options` to `authorize`.
-* Add the `scopes` your sites need: some data they received may be missing.
-* Groups are now those of Galette. The `#GROUPS:…#` line in the information of a
-  member is no longer read, unless `legacy_data` is set.
-* The status of the member is no longer the first group, and group names are
-  sent as they are in Galette.
-* If a site relies on the former data, add `legacy_data: true` to its entry.
+* Dans `config.yml`, renommez `options` en `authorize`.
+* Ajoutez les `scopes` dont vos sites ont besoin : certaines données qu'ils
+  recevaient peuvent manquer.
+* Les groupes sont maintenant ceux de Galette. La ligne `#GROUPS:…#` dans les
+  informations d'un adhérent n'est plus lue, sauf si `legacy_data` est activé.
+* Le statut de l'adhérent n'est plus le premier groupe, et les noms des groupes
+  sont envoyés tels qu'ils sont dans Galette.
+* Si un site dépend des anciennes données, ajoutez `legacy_data: true` à son
+  entrée.
 
-## More about OAuth2
+## En savoir plus sur OAuth2
 
-* [OAuth 2.0 Server](https://oauth2.thephpleague.com/), the library the plugin
-  uses
+* [OAuth 2.0 Server](https://oauth2.thephpleague.com/), la bibliothèque utilisée
+  par le plugin
