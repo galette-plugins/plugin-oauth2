@@ -155,5 +155,9 @@ DokuWiki:
   disabled, or "Name, login and language" is not checked on its page.
 * **The redirect address is refused**: the one the site sends must be exactly the
   same as on the page of the application, down to the final slash.
+* **WordPress says "Email address must be verified to log in"**: recent versions of
+  the Authorizer plugin refuse members Galette does not tell have a verified
+  address, and it does not tell yet. Uncheck **Require verified email** in its
+  settings. It then emails members a link the first time, to check their address.
 * **The site refuses the sign in, with a PKCE error**: choose the `S256` method in
   its settings, `plain` is refused.
