@@ -12,6 +12,8 @@ plugin:
 landing:
   home: [black, yellow, grey, black, yellow]
 related: [objectslend, events]
+# The documentation shares the look of the presentation.
+doc_layout: true
 # No `lang` here: the theme takes it from the first path segment, and a `lang` in
 # the defaults would override that for every page, translated ones included.
 defaults:
