@@ -26,6 +26,13 @@ it, and try it on a test instance first if you can.
    php bin/console galette:feature:enable openid-connect
    ```
 
+   Then check **Enable signing in on other sites** in the security parameters of
+   the preferences, or run:
+
+   ```
+   php bin/console galette:openid:enable
+   ```
+
 4. Import your applications. Go to **Configuration > Applications**, and click on
    **Import applications of the OAuth2 plugin**: Galette displays what will be
    imported, and why some applications cannot be, before you confirm. The command
@@ -150,7 +157,8 @@ DokuWiki:
 ## If something goes wrong
 
 * **"Signing in on other sites is not available"**: the `openid-connect` feature
-  is not enabled in Galette.
+  is not enabled in Galette, or **Enable signing in on other sites** is not checked
+  in its security parameters.
 * **"Unknown client application"**: the application has not been imported, is
   disabled, or "Name, login and language" is not checked on its page.
 * **The redirect address is refused**: the one the site sends must be exactly the
