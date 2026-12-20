@@ -83,7 +83,7 @@ on its page in **Configuration > Applications**, whatever the site asks for:
 | Checked in Galette | Scope in version 3 | What the site receives |
 |---|---|---|
 | Name, login and language (required) | `member` | `id`, `sub`, `identifier`, `name`, `displayName`, `username`, `userName`, `locale`, `language`, `status` |
-| Email address | `member` | `email`, `mail` |
+| Email address | `member` | `email`, `mail`, `email_verified` |
 | Phone number | `member:phones` | `phone`, `mobile_phone` |
 | Postal address | `member:localization:precise` | `address` |
 | Groups | `member:groups` | `groups`: groups and status of the member, and `uptodate` if their dues are |
@@ -93,7 +93,8 @@ on its page in **Configuration > Applications**, whatever the site asks for:
 | Social networks | `member:socials` | `socials` |
 
 When the email address is checked, members without a valid one cannot sign in on
-the site.
+the site. `email_verified` is new: it tells whether the member has confirmed the
+address with the code Galette sends to it.
 
 If an application has `legacy_data: true` in `config.yml`, login and groups are
 still sent to it as they were before version 3.0.0. Keep the file in that case.
@@ -164,8 +165,9 @@ DokuWiki:
 * **The redirect address is refused**: the one the site sends must be exactly the
   same as on the page of the application, down to the final slash.
 * **WordPress says "Email address must be verified to log in"**: recent versions of
-  the Authorizer plugin refuse members Galette does not tell have a verified
-  address, and it does not tell yet. Uncheck **Require verified email** in its
-  settings. It then emails members a link the first time, to check their address.
+  the Authorizer plugin refuse members who have not confirmed their address. They
+  can do it from their card in Galette, with **Confirm this address**. To let the
+  others in, uncheck **Require verified email** in the settings of the plugin: it
+  then emails members a link the first time, to check their address.
 * **The site refuses the sign in, with a PKCE error**: choose the `S256` method in
   its settings, `plain` is refused.
