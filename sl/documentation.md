@@ -38,8 +38,8 @@ izpiše dolg niz: kopirajte ga v `encryption-key.php` namesto `KEY`.
 
 ### Prijavite svoja spletna mesta
 
-Preimenujte `config.yml.dist` v `config.yml` in za vsako spletno mesto napišite
-en vnos:
+Preimenujte `config.yml.dist` v `config.yml` in za vsako spletno mesto vnesite
+en zapis:
 
 ```
 global:
@@ -72,8 +72,8 @@ vnesete na spletnem mestu, `password` pa je skrivnost. Te nastavitve so obvezne:
 Druge so neobvezne:
 
 * `title`: ime spletnega mesta, ki se članom prikaže ob prijavi.
-* `redirect_logout`: kam poslati člane po odjavi. Brez te nastavitve pridejo na
-  domačo stran Galette.
+* `redirect_logout`: kam usmeriti člane po odjavi. Če ta parameter ni določèn,
+  so preusmerjeni na domačo stran sistema Galette.
 * `authorize`: kdo se lahko prijavi, glejte spodaj.
 * `scopes`: kaj Galette pošlje spletnemu mestu, glejte spodaj.
 * `legacy_data`: nastavite na `true`, če želite podatke pošiljati kot pred
