@@ -1,30 +1,29 @@
 ---
-title: Documentation
-description: Set up the plugin, then connect your sites
+title: Dokumentation
+description: Konfigurera insticksmodulen och anslut sedan dina webbplatser
 ---
 
-This page is about version 3.1, for Galette 1.3.
+Den här sidan gäller version 3.1 för Galette 1.3.
 
-## Setup
+## Komma igång
 
-Download the plugin and put it in the `plugins` directory of Galette, as
-explained in the [Galette
-manual](https://doc.galette.eu/en/master/plugins/index.html).
+Hämta insticksmodulen och lägg den i Galettes katalog `plugins` enligt [Galettes
+handbok](https://doc.galette.eu/en/master/plugins/index.html).
 
-Only if you use the source code instead of the released archive, install its
-dependencies:
+Installera beroendena bara om du använder källkoden i stället för
+utgivningsarkivet:
 
 ```
 cd plugin-oauth2
 composer install --no-dev
 ```
 
-## Configuration
+## Konfiguration
 
-All the files below are in the `config` directory of the plugin. Keep a copy of
-them: you will have to put them back when you update the plugin.
+Alla filer nedan finns i insticksmodulens katalog `config`. Spara en kopia av
+dem. Du måste lägga tillbaka dem när du uppdaterar insticksmodulen.
 
-### Create the keys
+### Skapa nycklarna
 
 ```
 cd plugin-oauth2/config
@@ -34,12 +33,14 @@ chmod 660 *.key
 php ../vendor/bin/generate-defuse-key
 ```
 
-The web server must be able to read both `.key` files. The last command displays
-a long string: copy it in `encryption-key.php`, in place of `KEY`.
+Webbservern måste kunna läsa båda filerna med ändelsen `.key`. Det sista
+kommandot visar en lång sträng. Kopiera den till `encryption-key.php` i stället
+för `KEY`.
 
-### Declare your sites
+### Registrera webbplatserna
 
-Rename `config.yml.dist` to `config.yml`, and write one entry for each site:
+Byt namn på `config.yml.dist` till `config.yml` och skriv en post för varje
+webbplats:
 
 ```
 global:
@@ -61,105 +62,108 @@ galette_nc:
         - member:groups
 ```
 
-The name of an entry must start with `galette_`. It is the identifier (client
-ID) to give to the site, and `password` is the secret. These settings are
-mandatory:
+Namnet på en post måste börja med `galette_`. Det är identifieraren (klient-ID)
+som ska anges på webbplatsen, och `password` är hemligheten. Dessa inställningar
+är obligatoriska:
 
-* `password`: a different one for each site. The `abc123` one of older examples
-  is refused.
-* `redirect_uri`: the address the site sends members back to, exactly as the
-  site gives it. Use a list if there are several.
+* `password`: ett eget lösenord för varje webbplats. Det äldre exemplets
+  `abc123` godtas inte.
+* `redirect_uri`: adressen som webbplatsen skickar tillbaka medlemmarna till,
+  exakt som webbplatsen anger den. Använd en lista om det finns flera.
 
-The others are optional:
+Övriga är valfria:
 
-* `title`: the name of the site, displayed to members when they log in.
-* `redirect_logout`: where to send members after they log out. Without it, they
-  go to the home page of Galette.
-* `authorize`: who can log in, see below.
-* `scopes`: what Galette sends to the site, see below.
-* `legacy_data`: set it to `true` to send data as before version 3.0.0.
+* `title`: webbplatsens namn som visas för medlemmarna vid inloggning.
+* `redirect_logout`: vart medlemmarna skickas efter utloggning. Utan den går de
+  till Galettes startsida.
+* `authorize`: vilka som får logga in, se nedan.
+* `scopes`: vad Galette skickar till webbplatsen, se nedan.
+* `legacy_data`: sätt till `true` för att skicka data som före version 3.0.0.
 
-### Who can log in
+### Vilka får logga in?
 
-* `active`: all active members.
-* `uptodate`: active members whose membership is up to date.
-* `teamonly`: the team only, that is administrators, staff members and group
-  managers. This is the default.
+* `active`: alla aktiva medlemmar.
+* `uptodate`: aktiva medlemmar med giltigt medlemskap.
+* `teamonly`: bara teamet, det vill säga administratörer, personal och
+  gruppansvariga. Detta är standardvärdet.
 
-In all cases, members need a valid email address in Galette.
+I samtliga fall behöver medlemmarna en giltig e-postadress i Galette.
 
-### What the site receives
+### Vad webbplatsen får
 
-The `member` scope is always sent. Add the others your site needs:
+Omfånget `member` skickas alltid. Lägg till de andra som webbplatsen behöver:
 
-* `member`: identifier, name, login, email address, language and status.
-* `member:personal`: birth date and place, gender, job and GPG identifier.
-* `member:localization`: country, region, town and zip code.
-* `member:localization:precise`: full address.
-* `member:phones`: phone and mobile phone numbers.
-* `member:socials`: social networks.
-* `member:groups`: groups of the member, with their status, and `admin`,
-  `staff`, `groupmanager` or `uptodate` when they apply.
-* `member:due_date`: end date of the membership.
+* `member`: identifierare, namn, inloggningsnamn, e-postadress, språk och
+  status.
+* `member:personal`: födelsedatum och födelseort, kön, yrke och
+  GPG-identifierare.
+* `member:localization`: land, region, ort och postnummer.
+* `member:localization:precise`: fullständig adress.
+* `member:phones`: telefon- och mobilnummer.
+* `member:socials`: sociala nätverk.
+* `member:groups`: medlemmens grupper med status samt `admin`, `staff`,
+  `groupmanager` eller `uptodate` när de gäller.
+* `member:due_date`: medlemskapets slutdatum.
 
-## Set up your sites
+## Konfigurera webbplatserna
 
-Each site needs four addresses. Replace the beginning with the address of your
-Galette:
+Varje webbplats behöver fyra adresser. Ersätt början med adressen till din
+Galette-instans:
 
-* `https://galette.example.org/plugins/oauth2/authorize`: authorization.
-* `https://galette.example.org/plugins/oauth2/access_token`: access token.
-* `https://galette.example.org/plugins/oauth2/user`: information about the
-  member.
-* `https://galette.example.org/plugins/oauth2/logout`: logout.
+* `https://galette.example.org/plugins/oauth2/authorize`: auktorisering.
+* `https://galette.example.org/plugins/oauth2/access_token`: åtkomsttoken.
+* `https://galette.example.org/plugins/oauth2/user`: medlemsuppgifter.
+* `https://galette.example.org/plugins/oauth2/logout`: utloggning.
 
-Here is where to set them on some sites. Do not copy the secret of these
-pictures: use the one you have written in `config.yml`.
+Här visas var de anges på några webbplatser. Kopiera inte hemligheten från
+bilderna. Använd den du skrivit i `config.yml`.
 
 Flarum:
 
-![Flarum configuration example](examples/flarum.png)
+![Exempel på Flarum-konfiguration](examples/flarum.png)
 
 Nextcloud:
 
-![Nextcloud configuration example](examples/nextcloud.png)
+![Exempel på Nextcloud-konfiguration](examples/nextcloud.png)
 
-WordPress, with the Authorizer plugin. Write `username` instead of `login` as
-the attribute containing the username:
+WordPress med insticksmodulen Authorizer. Skriv `username` i stället för `login`
+som attribut för användarnamnet:
 
-![WordPress configuration example](examples/wordpress.png)
+![Exempel på WordPress-konfiguration](examples/wordpress.png)
 
 Drupal CMS:
 
-![Drupal CMS configuration example](examples/drupal.png)
+![Exempel på Drupal CMS-konfiguration](examples/drupal.png)
 
 DokuWiki:
 
-![DokuWiki configuration example](examples/dokuwiki.png)
+![Exempel på DokuWiki-konfiguration](examples/dokuwiki.png)
 
-## Update from an older version
+## Uppdatera från en äldre version
 
-### From version 3.0
+### Från version 3.0
 
-* Every site must have its own `password` and its `redirect_uri`, or it is
-  refused. The reason is written in the logs of Galette.
-* The `password` of the `global` entry is no longer used.
-* Members can uncheck what they do not want to send to the site.
-* Members already logged in have to log in again.
+* Varje webbplats måste ha ett eget `password` och ett eget `redirect_uri`,
+  annars avvisas den. Orsaken skrivs i Galettes loggar.
+* `password` för posten `global` används inte längre.
+* Medlemmarna kan avmarkera det de inte vill skicka till webbplatsen.
+* Redan inloggade medlemmar måste logga in igen.
 
-### From version 2
+### Från version 2
 
-Do the above as well, then:
+Gör också det som beskrivs ovan och sedan följande:
 
-* In `config.yml`, rename `options` to `authorize`.
-* Add the `scopes` your sites need: some data they received may be missing.
-* Groups are now those of Galette. The `#GROUPS:…#` line in the information of a
-  member is no longer read, unless `legacy_data` is set.
-* The status of the member is no longer the first group, and group names are
-  sent as they are in Galette.
-* If a site relies on the former data, add `legacy_data: true` to its entry.
+* Byt i `config.yml` namn på `options` till `authorize`.
+* Lägg till de `scopes` som webbplatserna behöver. Vissa uppgifter de tidigare
+  fick kan saknas.
+* Grupperna är nu Galettes grupper. Raden `#GROUPS:…#` i medlemsuppgifterna
+  läses inte längre, såvida inte `legacy_data` anges.
+* Medlemmens status är inte längre den första gruppen och gruppnamnen skickas
+  som de är i Galette.
+* Om en webbplats behöver tidigare data lägger du till `legacy_data: true` i
+  dess post.
 
-## More about OAuth2
+## Mer om OAuth2
 
-* [OAuth 2.0 Server](https://oauth2.thephpleague.com/), the library the plugin
-  uses
+* [OAuth 2.0 Server](https://oauth2.thephpleague.com/), biblioteket som
+  insticksmodulen använder
