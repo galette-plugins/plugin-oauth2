@@ -1,81 +1,82 @@
 ---
 title: Galette OAuth2
-description: One account for all the websites of your association
+description: Ett konto för alla föreningens webbplatser
 ---
 
-Your website, your shared files, your forum: members log in everywhere with the
-login and password they already have in Galette.
+Din webbplats, era delade filer, ert forum: medlemmarna loggar in överallt med
+inloggningsnamnet och lösenordet de redan har i Galette.
 
-![The files of a sports club, with a single button: Log in with
+![En idrottsförenings filer med en enda knapp: Logga in med
 Galette](images/home/cloud-login.png)
 
-## Nothing new to remember
+## Inget nytt att komma ihåg
 
-* **One button on your site** Members click on it, and Galette opens.
-* **Their usual password** With their second factor, if they have turned it on
-  in Galette.
-* **They are in** On most sites, their account is created the first time they
-  come.
+* **En knapp på din webbplats** Medlemmarna klickar på den och Galette öppnas.
+* **Deras vanliga lösenord** Med den andra faktorn om de har aktiverat den i
+  Galette.
+* **De är inne** På de flesta webbplatser skapas deras konto första gången de
+  besöker dem.
 
-![Galette asks for the usual login and password, to open the files of the
-club](images/home/galette-login.png)
+![Galette ber om det vanliga inloggningsnamnet och lösenordet för att öppna
+föreningens filer](images/home/galette-login.png)
 
-## What will you open to your members?
+## Vad vill du ge medlemmarna tillgång till?
 
-### Your website
+### Din webbplats
 
-Pages for members only, or articles written by several people, with
-[WordPress](https://wordpress.org/) or [Drupal](https://www.drupal.org/).
+Sidor bara för medlemmar eller artiklar som flera skriver tillsammans, med
+[WordPress](https://wordpress.org/) eller [Drupal](https://www.drupal.org/).
 
-### Your files
+### Era filer
 
-Minutes, schedules and photos in one place, with
+Protokoll, scheman och foton på ett ställe, med
 [Nextcloud](https://nextcloud.com/).
 
-### Your discussions
+### Era diskussioner
 
-A forum without one more registration, with [Flarum](https://flarum.org/).
+Ett forum utan ännu en registrering, med [Flarum](https://flarum.org/).
 
-### Your know-how
+### Er kunskap
 
-Guides that members write together, with [DokuWiki](https://www.dokuwiki.org/).
+Guider som medlemmarna skriver tillsammans, med
+[DokuWiki](https://www.dokuwiki.org/).
 
-![The login page of a WordPress site, with its Sign in with Galette
-button](images/home/website-login.png)
+![Inloggningssidan på en WordPress-webbplats med knappen Logga in med
+Galette](images/home/website-login.png)
 
-## You decide who comes in
+## Du bestämmer vem som får komma in
 
-* **For each site** All active members, only those whose membership is up to
-  date, or only your team.
-* **One place to manage** A member deactivated in Galette can no longer log in
-  with it, on any site.
-* **Groups can follow** Coaches find the folder of the coaches, if the site
-  handles groups.
+* **För varje webbplats** Alla aktiva medlemmar, bara de med giltigt medlemskap
+  eller bara ert team.
+* **Allt hanteras på ett ställe** En medlem som inaktiveras i Galette kan inte
+  längre logga in med det på någon webbplats.
+* **Grupperna kan följa med** Tränarna hittar tränarnas mapp om webbplatsen
+  hanterar grupper.
 
-![A folder shared with the coaches of the club, in
+![En mapp som delas med föreningens tränare i
 Nextcloud](images/home/cloud-files.png)
 
-## Members know what they share
+## Medlemmarna vet vad de delar
 
-Before the first page opens, Galette lists what the site asks for: name, email
-address, groups… Members accept or cancel.
+Innan den första sidan öppnas listar Galette vad webbplatsen begär: namn,
+e-postadress, grupper … Medlemmarna godkänner eller avbryter.
 
-Their password stays in Galette. The other sites never see it.
+Deras lösenord stannar i Galette. De andra webbplatserna ser det aldrig.
 
-![The site asks for basic information and for the groups of the member, who can
-allow or cancel](images/home/consent.png)
+![Webbplatsen begär grundläggande uppgifter och medlemmens grupper. Medlemmen
+kan godkänna eller avbryta](images/home/consent.png)
 
-## Ready to try?
+## Redo att prova?
 
-The plugin is free and open source. Download it with the button at the top of
-this page, then follow the documentation.
+Insticksmodulen är fri och har öppen källkod. Hämta den med knappen högst upp på
+sidan och följ sedan dokumentationen.
 
-**[Read the documentation](documentation.html)** [Ask a
-question](https://github.com/galette-plugins/plugin-oauth2/issues)
+**[Läs dokumentationen](documentation.html)** [Ställ en
+fråga](https://github.com/galette-plugins/plugin-oauth2/issues)
 
-### Who can set it up?
+### Vem kan konfigurera det?
 
-Someone at ease with the hosting of your sites: there are keys to create and a
-file to fill in. Each site also needs an extension that can log in with
-“OAuth2”, the name of this technique. Once it is done, members have nothing to
-install.
+Någon som är bekant med driften av webbplatserna: nycklar ska skapas och en fil
+fyllas i. Varje webbplats behöver också ett tillägg som kan logga in med
+”OAuth2”, som tekniken heter. När det är klart behöver medlemmarna inte
+installera något.
