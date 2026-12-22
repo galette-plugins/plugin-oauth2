@@ -1,81 +1,66 @@
-Makes Galette act as a oAuth2 server; so it is possible to use existing members to log-in on third party websites, like [Flarum](https://flarum.org/), [Nextcloud](https://nextcloud.com/), and so on!
+Members can sign in on third party websites, like [Flarum](https://flarum.org/), [Nextcloud](https://nextcloud.com/), and so on, with their Galette account.
 
-Most of the time, oAuth2 client capacities on third party websites are available from "plugins". Check their docs and forums ;)
+**Since Galette 1.4, this is a feature of Galette itself**, with OpenID Connect. Version 4 of this plugin only keeps the addresses of the previous ones alive, so that sites already set up go on working without any change. It has no server, no keys and no login page any more.
 
-# Setup
+* New sites must be set up from the applications page of Galette; they do not need this plugin.
+* This plugin is deprecated. Once all your sites use the addresses of Galette, you can remove it.
+* Signing in on other sites stays enabled in Galette while this plugin is active. It needs the `openssl` PHP extension.
 
-This project uses `league/oauth2-server` and `defuse/php-encryption` packages; `symfony/yaml` is provided by Galette.
+# Updating from version 3
 
-To automatically download these packages:
-```
-cd plugin-oauth2
-composer install
-```
+As long as you do not follow those steps, members cannot sign in on your sites. Back up the `config` directory first.
 
-# Updating from version 3.0.x
+1. Update the plugin, and keep your `config/config.yml` file.
+2. Import your applications, from the button of the applications page of Galette, or with:
+   ```
+   bin/console oauth:import-plugin --dry-run
+   bin/console oauth:import-plugin
+   ```
+   What cannot be imported is displayed, with the reason.
+3. Sign in on each site to check it.
+4. Remove from the `config` directory the files that are no longer used: `private.key`, `public.key` and `encryption-key.php`. `config.yml` is only used for `legacy_data` entries: remove it as well if you have none, it holds secrets.
 
-Some settings are now mandatory, clients that do not follow them are refused (the reason is written in Galette logs):
-- each client must declare its `redirect_uri`: the callback URL of the client application, exactly as the application sends it. Use a list if the application uses several URLs.
-- each client must have its own `password`; the `global` password is no longer used, and the `abc123` example password is refused.
-- only the "authorization code" and "refresh token" grants are available.
-- scopes from the `scopes` entry are checked by default on the authorization screen; they are no longer given if the member unchecks them.
-- members already logged in to the authorization screen will have to log in again.
+## What changes
 
-# Updating to version 3.0.0
+* Members sign in on the usual login page of Galette, with their second factor if they have one. Being logged in Galette already is enough.
+* They agree once for each site, and can change their mind from their account.
+* Sites get what is set on the applications page of Galette, whatever they ask for.
+* Sites and members have to sign in again after the update: previous access tokens are no longer valid.
+* Logging out from a site asks for a confirmation in Galette.
+* Addresses must start with `https`; the only exception is `http://127.0.0.1`. Sites without it cannot be imported.
+* Only the town, region and country of members (`member:localization`) can no longer be sent: it is their whole postal address, or nothing.
+* The `plain` PKCE method is refused, use `S256`.
 
-Before updating to version 3.0.0, please take care of the following:
-- the existing `options` entry in configuration file has been renamed to `authorize`. Please update your configuration file accordingly.
-- the `scopes` entry in configuration file has been added; some data you were previously using may be missing.
-- previous versions were using non Galette data (like `username`). If you were using this data and still want to rely on them; add a `legacy_data: true` in you applications entries.
-- Real Galette groups have been added to `member:groups:` scope
-- Member status is no longer the first groups entry
-- Groups hack from `info_adh` field has been removed
-- Groups names reformatting has been removed
+# Addresses
 
-# Configuration
+| Address | Use |
+|---|---|
+| `/plugins/oauth2/authorize` | authorization |
+| `/plugins/oauth2/access_token` | access token |
+| `/plugins/oauth2/user` | user information |
+| `/plugins/oauth2/logout` | logout |
 
-## Prepare public/private keys
+# User information
 
-```
-cd plugin-oauth2/config
-openssl genrsa -out private.key 2048
-openssl rsa -in private.key -pubout -out public.key
-chmod 660 *.key
+Names are the ones of the previous versions. What is sent depends on what is checked for the application in Galette:
 
-vendor/bin/generate-defuse-key
-copy-paste the hexadecimal string result in plugin-oauth2/config/encryption-key.php
-```
+* name, login and language: `id`, `sub`, `identifier`, `name`, `displayName`, `username`, `userName`, `locale`, `language` and `status`; this one is required,
+* email address: `email`, `mail` and `email_verified`, true once the member has confirmed the address with the code Galette sends; members without a valid address are refused,
+* phone number: `phone` and `mobile_phone`,
+* postal address: `address`,
+* groups: `groups`, with the status of the member, and `uptodate` if they are,
+* role: `admin`, `staff` and `groupmanager`, in `groups` as well,
+* membership: `due_date`,
+* birth date and place, gender, job and GPG key: `birthdate`, `birthplace`, `gender`, `job` and `gpgid`,
+* social networks: `socials`.
 
-## Configure a ClientEntity
+With `legacy_data: true` in the entry of an application in `config.yml`, login and groups are sent as they were before version 3.0.0.
 
-Rename `config/config.yml.dist` to `config/config.yml` and edit according to your third party application settings:
+# Move a site to the addresses of Galette
 
-```
-global:
-    title: 'Galette'
+Most of sites can read their settings from `https://your-galette/.well-known/openid-configuration`. Identifier and secret do not change. Names of user information do, as well as those of scopes.
 
-galette_flarum:
-    password: 'a-long-random-secret'
-    title: 'Forum Flarum'
-    redirect_uri: 'http://192.168.1.99/flarum/public/auth/passport'
-    redirect_logout: 'http://192.168.1.99/flarum/public'
-galette_nc:
-    password: 'another-long-random-secret'
-    title: 'Nextcloud'
-    redirect_uri: 'http://192.168.1.99/nextcloud/apps/sociallogin/custom_oauth2/galette'
-    redirect_logout: 'http://192.168.1.99/nextcloud'
-    scopes:
-        - member:groups
-```
-
-`password` and `redirect_uri` are mandatory for each client. `redirect_uri` can be a list of URLs.
-
-Other client entries:
-* `title`: application name displayed on login and authorization screens,
-* `redirect_logout`: where to send members after they log out; Galette home page if not set,
-* `authorize`: who can log in, see below,
-* `scopes`: scopes requested by default, see below,
-* `legacy_data`: set to `true` to get data as they were sent before version 3.0.0.
+Examples of settings with the addresses of this plugin:
 
 The corresponding Flarum configuration:
 
@@ -96,50 +81,3 @@ The corresponding Drupal CMS configuration:
 The corresponding DokuWiki configuration:
 
 ![DokuWiki configuration example](examples/dokuwiki.png)
-
-### Available authorizations:
-
-* `active`: only active members can log in
-* `uptodate`: only active and up-to-date members can log in
-* `teamonly`: only active team members (admins, staff and groups managers)
-
-When there is no `authorize` entry set in configuration, it defaults to `teamonly`.
-
-### Scopes
-
-Default `member` scope will be added if it is not present in your configuration (even if you do not set any scope).
-To declare multiple scopes, separate them with a space like `member member:phones member:localization`.
-
-* `member`: default, basic scope - always included:
-  * user id,
-  * user full name,
-  * login,
-  * email,
-  * language,
-  * status
-* `member:personal` precise personal data:
-  * birthdate,
-  * job,
-  * gender,
-  * birthplace
-  * GPG id
-* `member:localization` localization data:
-  * country,
-  * region,
-  * town,
-  * zipcode
-* `member:localization:precise` precise localization data:
-  * full address
-* `member:phones`:
-  * mobile phone
-  * phone
-* `member:socials`:
-  * all registered social networks
-* `member:groups`:
-  * groups member is part of
-* `member:due_date`:
-  * due date
-
-# More information about OAuth2 Server
-* https://oauth2.thephpleague.com/
-* https://github.com/thephpleague/oauth2-server/

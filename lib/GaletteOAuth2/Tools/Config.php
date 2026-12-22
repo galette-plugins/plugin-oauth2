@@ -15,40 +15,38 @@ use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * Read only configuration, with dot notation access
+ * What is still read from the configuration file, once applications have been imported in Galette
  *
  * @author Manuel Hervouet <manuelh78dev@ik.me>
  * @author Johan Cwiklinski <johan@x-tnd.be>
  */
 final readonly class Config
 {
-    /** @var array<mixed> */
-    private array $data;
-
     /**
+     * Constructor
+     *
      * @param array<mixed> $data Configuration values
      */
-    public function __construct(array $data)
+    public function __construct(private array $data)
     {
-        $this->data = $this->migrate($data);
     }
 
     /**
      * Load configuration from a YAML file
      *
-     * An unreadable file gives an empty configuration: every client will be refused.
+     * It can be removed once applications have been imported: secrets are in clear text there.
      */
     public static function fromFile(string $path): self
     {
+        if (!is_file($path)) {
+            return new self([]);
+        }
         try {
             $data = Yaml::parseFile($path);
         } catch (ParseException $e) {
+            //the message quotes the file, that holds secrets
             Analog::log(
-                sprintf(
-                    'OAuth2: unable to read configuration file %1$s: %2$s',
-                    $path,
-                    $e->getMessage()
-                ),
+                sprintf('OAuth2: unable to read configuration file %1$s, line %2$d', $path, $e->getParsedLine()),
                 Analog::ERROR
             );
             $data = [];
@@ -58,56 +56,14 @@ final readonly class Config
     }
 
     /**
-     * Get a value, using dot notation (client.entry)
+     * Does an application get its data as they were sent before version 3.0.0?
      *
-     * @param string $key     Key
-     * @param mixed  $default Value returned when key is missing or empty
+     * @param string $client_id Application identifier
      */
-    public function get(string $key, mixed $default = null): mixed
+    public function hasLegacyData(string $client_id): bool
     {
-        $value = $this->data;
-        foreach (explode('.', $key) as $part) {
-            if (!is_array($value) || !array_key_exists($part, $value)) {
-                return $default;
-            }
-            $value = $value[$part];
-        }
-
-        return $value ?? $default;
-    }
-
-    /**
-     * Is a value set?
-     */
-    public function has(string $key): bool
-    {
-        return $this->get($key) !== null;
-    }
-
-    /**
-     * Handle deprecated entries
-     *
-     * @param array<mixed> $data Configuration values
-     *
-     * @return array<mixed>
-     */
-    private function migrate(array $data): array
-    {
-        foreach ($data as $key => $entry) {
-            if (!is_array($entry) || !array_key_exists('options', $entry)) {
-                continue;
-            }
-
-            Analog::log(
-                '"options" is deprecated, please use "authorize" instead for ' . $key,
-                Analog::WARNING
-            );
-            if (!isset($entry['authorize'])) {
-                $data[$key]['authorize'] = $entry['options'];
-            }
-            unset($data[$key]['options']);
-        }
-
-        return $data;
+        $entry = $this->data[$client_id] ?? null;
+        //not always a boolean: "yes" is a string in YAML 1.2
+        return is_array($entry) && (bool)($entry['legacy_data'] ?? false);
     }
 }

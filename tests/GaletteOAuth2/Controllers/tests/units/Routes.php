@@ -13,7 +13,7 @@ namespace GaletteOAuth2\Controllers\tests\units;
 use Galette\Tests\GaletteRoutingTestCase;
 
 /**
- * Plugin routes tests
+ * Routes tests
  *
  * @author Johan Cwiklinski <johan@x-tnd.be>
  */
@@ -23,33 +23,24 @@ class Routes extends GaletteRoutingTestCase
     protected bool $load_plugins = true;
 
     /**
-     * Routes are read from controllers attributes
+     * Addresses applications have been configured with must not change
      */
-    public function testRoutesFromAttributes(): void
+    public function testAddresses(): void
     {
         $routes = [];
         foreach ($this->app->getRouteCollector()->getRoutes() as $route) {
-            if (str_starts_with($route->getPattern(), '/plugins/oauth2/')) {
-                $routes[(string)$route->getName()] = $route;
-            }
+            $routes[(string)$route->getName()] = [$route->getPattern(), $route->getMethods()];
         }
 
         foreach (
             [
-                'oauth2_login',
-                'oauth2_doLogin',
-                'oauth2_twoFactor',
-                'oauth2_doTwoFactor',
-                'oauth2_logout',
-                'oauth2_error',
-                'oauth2_authorize',
-                'oauth2_doAuthorize',
-                'oauth2_token',
-                'oauth2_user',
-            ] as $name
+                'oauth2_authorize' => ['/plugins/oauth2/authorize', ['GET']],
+                'oauth2_token' => ['/plugins/oauth2/access_token', ['POST']],
+                'oauth2_user' => ['/plugins/oauth2/user', ['GET']],
+                'oauth2_logout' => ['/plugins/oauth2/logout', ['GET', 'POST']]
+            ] as $name => $expected
         ) {
-            $this->assertArrayHasKey($name, $routes);
+            $this->assertSame($expected, $routes[$name] ?? null);
         }
-        $this->assertSame(['GET', 'POST'], $routes['oauth2_logout']->getMethods());
     }
 }

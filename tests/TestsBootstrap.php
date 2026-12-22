@@ -19,6 +19,5 @@ $basepath = __DIR__ . '/../../../'; // phpcs:ignore SlevomatCodingStandard.Varia
 
 define('OAUTH2_CONFIGPATH', __DIR__ . '/config');
 
-include_once __DIR__ . '/../vendor/autoload.php';
 include_once __DIR__ . '/../../../../tests/TestsBootstrap.php';
 require_once __DIR__ . '/../_config.inc.php';

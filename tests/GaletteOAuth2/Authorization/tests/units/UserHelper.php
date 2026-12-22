@@ -8,10 +8,14 @@
 
 declare(strict_types=1);
 
-namespace GaletteOauth2\Authorization\tests\units;
+namespace GaletteOAuth2\Authorization\tests\units;
 
 use Analog\Analog;
+use Galette\Entity\Adherent;
+use Galette\Entity\OAuthClient;
+use Galette\Entity\Social;
 use Galette\Tests\GaletteTestCase;
+use GaletteOAuth2\Authorization\UserAuthorizationException;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -25,12 +29,42 @@ class UserHelper extends GaletteTestCase
     protected bool $load_plugins = true;
 
     /**
-     * Set up tests
+     * Get data of a member
+     *
+     * @param int          $id     Member id
+     * @param list<string> $scopes Scopes
+     * @param string       $level  Who can use the application
+     * @param bool         $legacy Legacy mode
+     *
+     * @return array<string, mixed>
      */
-    public function setUp(): void
+    private function getData(
+        int $id,
+        array $scopes = ['profile', 'email'],
+        string $level = OAuthClient::ACCESS_ACTIVE,
+        bool $legacy = false
+    ): array {
+        return $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
+            id: $id,
+            client: (new OAuthClient($this->zdb))->setAccessLevel($level),
+            scopes: $scopes,
+            legacy: $legacy
+        );
+    }
+
+    /**
+     * Store a member
+     *
+     * @param array<string, mixed> $changes Data to change
+     */
+    private function storeMember(array $changes): Adherent
     {
-        parent::setUp();
-        $this->session = $this->container->get('oauth_session');
+        $this->logSuperAdmin();
+        $member = $this->container->make(Adherent::class);
+        $this->assertTrue($member->check($changes + $this->dataAdherentOne(), [], []));
+        $this->assertTrue($member->store());
+        $this->login->logout();
+        return $member;
     }
 
     /**
@@ -38,621 +72,193 @@ class UserHelper extends GaletteTestCase
      */
     public function testStripAccents(): void
     {
-        $str = "çéè-ßØ";
-        $this->assertSame('cee-sso', \GaletteOAuth2\Authorization\UserHelper::stripAccents($str));
-
+        $this->assertSame('cee-sso', \GaletteOAuth2\Authorization\UserHelper::stripAccents("çéè-ßØ"));
         //only letters, digits, dots, spaces, dashes and underscores are kept
-        $str = 'Jean_Pierre (test)!';
-        $this->assertSame('jean_pierre test', \GaletteOAuth2\Authorization\UserHelper::stripAccents($str));
+        $this->assertSame('jean_pierre test', \GaletteOAuth2\Authorization\UserHelper::stripAccents('Jean_Pierre (test)!'));
     }
 
     /**
-     * Test getUserData
+     * Data are the ones version 3 of the plugin sent, in the same order, along with email_verified
      */
     public function testGetUserData(): void
     {
-        $member_one  = $this->getMemberOne();
-        $this->getAdminMember($member_one); //set admin
+        $member = $this->getMemberOne();
+        $this->getAdminMember($member); //set admin
+        $id = (int)$member->id;
 
-        //test for default scope - legacy data mode
-        $user_data = $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-            $member_one->id,
-            '',
-            ['member'],
-            true
-        );
-
-        $expected_base = [
-            'id' => $member_one->id,
-            'sub' => (string)$member_one->id,
-            'identifier' => $member_one->id,
-            'name' => $member_one->sfullname,
-            'displayName' => $member_one->sname,
-            'username' => 'r.durand',
-            'userName' => 'r.durand',
-            'email' => $member_one->email,
-            'mail' => $member_one->email,
-            'locale' => $member_one->language,
-            'language' => $member_one->language,
-            'status' => $member_one->status,
+        $base = [
+            'id' => $id,
+            'sub' => (string)$id,
+            'identifier' => $id,
+            'name' => $member->sfullname,
+            'displayName' => $member->sname,
+            'username' => $member->login,
+            'userName' => $member->login,
+            'email' => $member->email,
+            'mail' => $member->email,
+            'email_verified' => false,
+            'locale' => $member->language,
+            'language' => $member->language,
+            'status' => $member->status,
         ];
-
+        $this->assertSame($base, $this->getData($id));
         $this->assertSame(
-            $expected_base,
-            $user_data
+            array_replace($base, ['username' => 'r.durand', 'userName' => 'r.durand']),
+            $this->getData($id, legacy: true)
         );
+        $this->assertTrue($member->storeVerifiedEmail((string)$member->email));
+        $this->assertTrue($this->getData($id)['email_verified']);
+        $this->zdb->dbal->update(PREFIX_DB . 'adherents', ['email_verified' => null], ['id_adh' => $id]);
+        //an administrator may have left it out
+        $this->assertSame(array_diff_key($base, ['email' => 1, 'mail' => 1, 'email_verified' => 1]), $this->getData($id, ['profile']));
 
-        //test for default scope
-        $user_data = $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-            $member_one->id,
-            '',
-            ['member']
-        );
-
-        $expected_base = [
-            'id' => $member_one->id,
-            'sub' => (string)$member_one->id,
-            'identifier' => $member_one->id,
-            'name' => $member_one->sfullname,
-            'displayName' => $member_one->sname,
-            'username' => $member_one->login,
-            'userName' => $member_one->login,
-            'email' => $member_one->email,
-            'mail' => $member_one->email,
-            'locale' => $member_one->language,
-            'language' => $member_one->language,
-            'status' => $member_one->status,
-        ];
-
-        $this->assertSame(
-            $expected_base,
-            $user_data
-        );
-
-        //test personal scope
-        $user_data = $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-            $member_one->id,
-            '',
-            ['member', 'member:personal']
-        );
-
-        $this->assertSame(
-            $expected_base + [
-                'birthdate' => $this->dataAdherentOne()['ddn_adh'],
-                'birthplace' => 'Gonzalez-sur-Meunier',
-                'job' => 'Chef de fabrication',
-                'gender' => 'Unspecified',
-                'gpgid' => ''
-            ],
-            $user_data
-        );
-
-        //test phones scope
-        $user_data = $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-            $member_one->id,
-            '',
-            ['member', 'member:phones']
-        );
-
-        $this->assertSame(
-            $expected_base + ['phone' => '0439153432'],
-            $user_data
-        );
-
-        //test groups scope
-        $user_data = $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-            $member_one->id,
-            '',
-            ['member', 'member:groups']
-        );
-
-        $this->assertSame(
-            $expected_base + [
-                'groups' => [
-                    'Non-member',
-                    'admin'
-                ]
-            ],
-            $user_data
-        );
-
-        $user_data = $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-            $member_one->id,
-            \GaletteOAuth2\Authorization\UserHelper::AUTH_TEAMONLY,
-            ['member', 'member:groups']
-        );
-
-        $this->assertSame(
-            $expected_base + [
-                'groups' => [
-                    'Non-member',
-                    'admin'
-                ]
-            ],
-            $user_data
-        );
-
-        //test due date scope
-        $user_data = $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-            $member_one->id,
-            '',
-            ['member', 'member:due_date']
-        );
-
-        $this->assertSame(
-            $expected_base + ['due_date' => null],
-            $user_data
-        );
-
-        //test localization scope
-        $user_data = $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-            $member_one->id,
-            '',
-            ['member', 'member:localization']
-        );
-
-        $address = new \stdClass();
-        $address->locality = 'Martel';
-        $address->region = 'Caribbean';
-        $address->postal_code = '39 069';
-        $address->country = 'Antarctique';
-        $this->assertEquals(
-            $expected_base + [
-                'address' => $address
-            ],
-            $user_data
-        );
-
-        //test precise localization scope
-        $user_data = $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-            $member_one->id,
-            '',
-            ['member', 'member:localization:precise']
-        );
-
-        $address->formatted = "66, boulevard De Oliveira\r\n\r\n39 069 Martel\r\nCaribbean\r\nAntarctique";
-        $address->street_address = "66, boulevard De Oliveira";
-        $this->assertEquals(
-            $expected_base + [
-                'address' => $address
-            ],
-            $user_data
-        );
-
-        //test socials scope - no socials
-        $user_data = $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-            $member_one->id,
-            '',
-            ['member', 'member:socials']
-        );
-
-        $this->assertSame(
-            $expected_base,
-            $user_data
-        );
-
-        //add socials
-        $social = new \Galette\Entity\Social($this->zdb);
-        $this->assertTrue(
-            $social
-                ->setType(\Galette\Entity\Social::MASTODON)
-                ->setUrl('mastodon URL')
-                ->setLinkedMember($member_one->id)
-                ->store()
-        );
-
-        //get again, with socials
-        $user_data = $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-            $member_one->id,
-            '',
-            ['member', 'member:socials']
-        );
-
-        $this->assertSame(
-            $expected_base + [
-                'socials' => [
-                    \Galette\Entity\Social::MASTODON => 'mastodon URL'
-                ]
-            ],
-            $user_data
-        );
-
-
-        //no scope => error
-        $this->expectExceptionMessage('Default scope (member) has not been authorized.');
-        $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-            $member_one->id,
-            '',
-            []
-        );
-    }
-
-    /**
-     * Store a member speaking french
-     */
-    private function getFrenchMember(): \Galette\Entity\Adherent
-    {
-        $this->logSuperAdmin();
-        $adh = $this->container->make(\Galette\Entity\Adherent::class);
-
-        $data = $this->dataAdherentOne();
-        $data['pref_lang'] = 'fr_FR';
-        $data['sexe_adh'] = \Galette\Entity\Adherent::WOMAN;
-        $check = $adh->check($data, [], []);
-        if (is_array($check)) {
-            var_dump($check);
+        foreach (
+            [
+                'personal' => [
+                    'birthdate' => $this->dataAdherentOne()['ddn_adh'],
+                    'birthplace' => 'Gonzalez-sur-Meunier',
+                    'job' => 'Chef de fabrication',
+                    'gender' => 'Unspecified',
+                    'gpgid' => ''
+                ],
+                'phone' => ['phone' => '0439153432'],
+                'groups' => ['groups' => ['Non-member']],
+                'roles' => ['groups' => ['admin']],
+                'membership' => ['due_date' => null],
+                'address' => [
+                    'address' => [
+                        'formatted' => "66, boulevard De Oliveira\r\n\r\n39 069 Martel\r\nCaribbean\r\nAntarctique",
+                        'street_address' => '66, boulevard De Oliveira',
+                        'locality' => 'Martel',
+                        'region' => 'Caribbean',
+                        'postal_code' => '39 069',
+                        'country' => 'Antarctique'
+                    ]
+                ],
+                'socials' => []
+            ] as $scope => $expected
+        ) {
+            $this->assertSame($base + $expected, $this->getData($id, ['profile', 'email', $scope]), $scope);
         }
-        $this->assertTrue($check);
-
-        $this->assertTrue($adh->store());
-        $this->login->logout();
-
-        return $adh;
-    }
-
-    /**
-     * Test user data are translated in member's language, whatever the current one is
-     */
-    public function testGetUserDataInMemberLanguage(): void
-    {
-        $member = $this->getFrenchMember();
-        $data = $this->dataAdherentOne();
-        $this->assertSame('en_US', $this->i18n->getID());
-
-        $user_data = $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-            $member->id,
-            '',
-            ['member', 'member:personal', 'member:groups', 'member:due_date']
+        $this->assertSame(
+            $base + ['groups' => ['Non-member', 'admin']],
+            $this->getData($id, ['profile', 'email', 'groups', 'roles'], OAuthClient::ACCESS_MANAGERS)
+        );
+        $this->assertSame(
+            ['non-member', 'admin'],
+            $this->getData($id, ['profile', 'email', 'groups', 'roles'], legacy: true)['groups']
         );
 
-        $this->assertSame('fr_FR', $user_data['locale']);
-        $this->assertSame('Femme', $user_data['gender']);
-        //dates are not localized
-        $this->assertSame($data['ddn_adh'], $user_data['birthdate']);
-        $this->assertNull($user_data['due_date']);
-        //status in groups is not translated: client applications rely on it
-        $this->assertSame(['Non-member'], $user_data['groups']);
+        $social = new Social($this->zdb);
+        $this->assertTrue(
+            $social->setType(Social::MASTODON)->setUrl('mastodon URL')->setLinkedMember($id)->store()
+        );
+        $this->assertSame(
+            $base + ['socials' => [Social::MASTODON => 'mastodon URL']],
+            $this->getData($id, ['profile', 'email', 'socials'])
+        );
 
-        //current language is restored
-        $this->assertSame('en_US', $this->i18n->getID());
-        $this->assertSame('Woman', _T('Woman'));
+        $this->expectExceptionMessage('Default scope (profile) has not been authorized.');
+        $this->getData($id, []);
     }
 
     /**
-     * Test refusal messages are in member's language, and current language is restored
+     * Both phone numbers, and groups written in the information of the member
      */
-    public function testRefusalInMemberLanguage(): void
+    public function testPhonesAndLegacyGroups(): void
     {
-        $member = $this->getFrenchMember();
+        $member = $this->storeMember([
+            'tel_adh' => '0102030405',
+            'gsm_adh' => '0605040302',
+            'info_adh' => 'Some text #GROUPS:Comité (été);accueil# and more'
+        ]);
+        $data = $this->getData((int)$member->id, ['profile', 'phone', 'groups'], legacy: true);
+        $this->assertSame('0102030405', $data['phone']);
+        $this->assertSame('0605040302', $data['mobile_phone']);
+        $this->assertSame(['non-member', 'comite_ete', 'accueil'], $data['groups']);
+    }
+
+    /**
+     * Data are in the language of the member, whatever the current one is
+     */
+    public function testLanguage(): void
+    {
+        $member = $this->storeMember(['pref_lang' => 'fr_FR', 'sexe_adh' => Adherent::WOMAN]);
+        $this->assertSame('en_US', $this->i18n->getID());
+
+        $data = $this->getData((int)$member->id, ['profile', 'email', 'personal', 'groups']);
+        $this->assertSame('fr_FR', $data['locale']);
+        $this->assertSame('Femme', $data['gender']);
+        //dates and statuses are not localized: applications rely on them
+        $this->assertSame($this->dataAdherentOne()['ddn_adh'], $data['birthdate']);
+        $this->assertSame(['Non-member'], $data['groups']);
+        $this->assertSame('en_US', $this->i18n->getID());
 
         $this->i18n->changeLanguage('fr_FR');
         $expected = _T("Sorry, you can't login because you are not a team member.", 'oauth2');
         $this->i18n->changeLanguage('en_US');
-        $this->assertNotSame("Sorry, you can't login because you are not a team member.", $expected);
-
-        $exception_thrown = false;
+        $message = null;
         try {
-            $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-                $member->id,
-                \GaletteOAuth2\Authorization\UserHelper::AUTH_TEAMONLY,
-                ['member']
-            );
-        } catch (\GaletteOAuth2\Authorization\UserAuthorizationException $e) {
-            $exception_thrown = true;
-            $this->assertSame($expected, $e->getMessage());
+            $this->getData((int)$member->id, level: OAuthClient::ACCESS_MANAGERS);
+        } catch (UserAuthorizationException $e) {
+            $message = $e->getMessage();
         }
-        $this->assertTrue($exception_thrown);
+        $this->assertSame($expected, $message);
+        $this->assertNotSame("Sorry, you can't login because you are not a team member.", $message);
         $this->assertSame('en_US', $this->i18n->getID());
     }
 
     /**
-     * Test requireAdmin
-     */
-    public function testRequireAdmin(): void
-    {
-        $adh1  = $this->getMemberOne();
-
-        $this->expectExceptionMessage("Sorry, you can't login because you are not a team member.");
-        $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-            $adh1->id,
-            \GaletteOAuth2\Authorization\UserHelper::AUTH_TEAMONLY,
-            ['member']
-        );
-    }
-
-    /**
-     * Data provider for not found members
+     * Members applications are refused for
      *
-     * @return array<array<int>>
+     * @return array<string, array{array<string, mixed>, string, string}>
      */
-    public static function memberNotFoundProvider(): array
+    public static function refusedProvider(): array
     {
         return [
-            [0],
-            [42]
+            'team' => [[], OAuthClient::ACCESS_MANAGERS, "Sorry, you can't login because you are not a team member."],
+            'dues' => [[], OAuthClient::ACCESS_UP_TO_DATE, "Sorry, you can't login because you are not an up-to-date member."],
+            'inactive' => [
+                ['activite_adh' => false],
+                OAuthClient::ACCESS_ACTIVE,
+                "Sorry, you can't login because you are not an active member."
+            ],
+            'email' => [
+                ['email_adh' => ''],
+                OAuthClient::ACCESS_ACTIVE,
+                "Sorry, you can't login. Please, add an email address to your account."
+            ]
         ];
     }
 
     /**
-     * Test with a not found member
+     * Test refusals
      *
-     * @param int $member_id Member ID
+     * @param array<string, mixed> $changes Data of the member to change
+     * @param string               $level   Who can use the application
+     * @param string               $message Expected message
      */
-    #[DataProvider('memberNotFoundProvider')]
-    public function testMemberNotFound(int $member_id): void
+    #[DataProvider('refusedProvider')]
+    public function testRefused(array $changes, string $level, string $message): void
     {
-        $exception_thrown = false;
+        $member = $this->storeMember($changes);
+        $this->expectException(UserAuthorizationException::class);
+        $this->expectExceptionMessage($message);
+        $this->getData((int)$member->id, level: $level);
+    }
+
+    /**
+     * Test with a member that does not exist
+     */
+    public function testMemberNotFound(): void
+    {
+        $message = null;
         try {
-            $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-                $member_id,
-                \GaletteOAuth2\Authorization\UserHelper::AUTH_TEAMONLY,
-                ['member']
-            );
-        } catch (\Exception $e) {
-            $exception_thrown = true;
-            $this->assertEquals("User not found.", $e->getMessage());
+            $this->getData(42);
+        } catch (UserAuthorizationException $e) {
+            $message = $e->getMessage();
         }
-        $this->assertTrue($exception_thrown);
-        $this->expectLogEntry(Analog::ERROR, 'No member #' . $member_id);
-    }
-
-    /**
-     * Test with an inactive member
-     */
-    public function testMemberInactive(): void
-    {
-        $this->logSuperAdmin();
-        $adh = $this->container->make(\Galette\Entity\Adherent::class);
-
-        $data = $this->dataAdherentOne();
-        $data['activite_adh'] = false;
-        $check = $adh->check($data, [], []);
-        if (is_array($check)) {
-            var_dump($check);
-        }
-        $this->assertTrue($check);
-
-        $store = $adh->store();
-        $this->assertTrue($store);
-        $this->login->logout();
-
-        $this->expectExceptionMessage("Sorry, you can't login because you are not an active member.");
-        $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-            $adh->id,
-            \GaletteOAuth2\Authorization\UserHelper::AUTH_TEAMONLY,
-            ['member']
-        );
-    }
-
-    /**
-     * Test with a member without an email address
-     */
-    public function testMemberNoMail(): void
-    {
-        $this->logSuperAdmin();
-        $adh = $this->container->make(\Galette\Entity\Adherent::class);
-
-        $data = $this->dataAdherentOne();
-        $data['email_adh'] = '';
-        $check = $adh->check($data, [], []);
-        if (is_array($check)) {
-            var_dump($check);
-        }
-        $this->assertTrue($check);
-
-        $store = $adh->store();
-        $this->assertTrue($store);
-        $this->login->logout();
-
-        $this->expectExceptionMessage("Sorry, you can't login. Please, add an email address to your account.");
-        $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-            $adh->id,
-            \GaletteOAuth2\Authorization\UserHelper::AUTH_TEAMONLY,
-            ['member']
-        );
-    }
-
-    /**
-     * Test with a member that is not up-to-date
-     */
-    public function testMemberNotUp2Date(): void
-    {
-        $this->logSuperAdmin();
-        $adh = $this->container->make(\Galette\Entity\Adherent::class);
-
-        $data = $this->dataAdherentOne();
-        $check = $adh->check($data, [], []);
-        if (is_array($check)) {
-            var_dump($check);
-        }
-        $this->assertTrue($check);
-
-        $store = $adh->store();
-        $this->assertTrue($store);
-        $this->login->logout();
-
-        $this->expectExceptionMessage("Sorry, you can't login because you are not an up-to-date member.");
-        $this->container->get(\GaletteOAuth2\Authorization\UserHelper::class)->getUserData(
-            $adh->id,
-            \GaletteOAuth2\Authorization\UserHelper::AUTH_UPTODATE,
-            ['member']
-        );
-    }
-
-    /**
-     * Test getAuthorization
-     */
-    public function testGetAuthorizations(): void
-    {
-        $config = \GaletteOAuth2\Tools\Config::fromFile(OAUTH2_CONFIGPATH . '/config.yml');
-
-        //always defaults to \GaletteOAuth2\Authorization\UserHelper::AUTH_TEAMONLY, silently when not set
-        $this->assertSame(
-            \GaletteOAuth2\Authorization\UserHelper::AUTH_TEAMONLY,
-            \GaletteOAuth2\Authorization\UserHelper::getAuthorization($config, 'any')
-        );
-        $this->expectNoLogEntry();
-
-        $client_id = 'galette_test';
-        $test_config = new \GaletteOAuth2\Tools\Config([$client_id => ['authorize' => 'unknown']]);
-        $this->assertSame(
-            \GaletteOAuth2\Authorization\UserHelper::AUTH_TEAMONLY,
-            \GaletteOAuth2\Authorization\UserHelper::getAuthorization($test_config, 'galette_test')
-        );
-        $this->expectLogEntry(
-            Analog::ERROR,
-            'Invalid authorization "unknown" for client "galette_test"'
-        );
-
-        //correct value will be retrieved
-        $this->assertSame(
-            \GaletteOAuth2\Authorization\UserHelper::AUTH_TEAMONLY,
-            \GaletteOAuth2\Authorization\UserHelper::getAuthorization($config, 'galette_cli')
-        );
-        $this->assertSame(
-            \GaletteOAuth2\Authorization\UserHelper::AUTH_UPTODATE,
-            \GaletteOAuth2\Authorization\UserHelper::getAuthorization($config, 'galette_flarum')
-        );
-
-        foreach (\GaletteOAuth2\Authorization\UserHelper::getKnownAuthorizations() as $authorization) {
-            $test_config = new \GaletteOAuth2\Tools\Config([$client_id => ['authorize' => $authorization]]);
-            $this->assertSame(
-                $authorization,
-                \GaletteOAuth2\Authorization\UserHelper::getAuthorization($test_config, 'galette_test')
-            );
-        }
-    }
-
-    /**
-     * Test getAuthorization
-     */
-    public function testMergeScopes(): void
-    {
-        $config = \GaletteOAuth2\Tools\Config::fromFile(OAUTH2_CONFIGPATH . '/config.yml');
-
-        $this->assertSame(
-            [],
-            \GaletteOAuth2\Authorization\UserHelper::mergeScopes($config, 'any', [])
-        );
-
-        $this->assertSame(
-            ['member'],
-            \GaletteOAuth2\Authorization\UserHelper::mergeScopes(
-                config: $config,
-                client_id: 'any',
-                requested_scopes: [],
-                with_default: true
-            )
-        );
-
-        //case does not matter
-        $this->assertSame(
-            ['member', 'member:phones'],
-            \GaletteOAuth2\Authorization\UserHelper::mergeScopes(
-                config: $config,
-                client_id: 'any',
-                requested_scopes: ['Member', 'member:PHONES', 'member:phones'],
-                with_default: true
-            )
-        );
-
-        $this->assertSame(
-            [
-                'member',
-                'member:localization',
-                'member:phones',
-                'member:groups',
-            ],
-            \GaletteOAuth2\Authorization\UserHelper::mergeScopes($config, 'galette_nc', [])
-        );
-
-        $this->assertSame(
-            [
-                'member:due_date',
-            ],
-            \GaletteOAuth2\Authorization\UserHelper::mergeScopes($config, 'galette_cli', [])
-        );
-
-        $this->assertSame(
-            [
-                'member',
-                'member:due_date',
-            ],
-            \GaletteOAuth2\Authorization\UserHelper::mergeScopes(
-                config: $config,
-                client_id: 'galette_cli',
-                requested_scopes: [],
-                with_default: true
-            )
-        );
-
-        $this->assertSame(
-            [
-                'member',
-                'member:phones',
-                'member:localization:precise',
-                'member:due_date',
-            ],
-            \GaletteOAuth2\Authorization\UserHelper::mergeScopes(
-                config: $config,
-                client_id: 'galette_cli',
-                requested_scopes: [
-                    'member:phones',
-                    'member:localization:precise'
-                ],
-                with_default: true
-            )
-        );
-
-        $this->assertSame(
-            ['member'],
-            \GaletteOAuth2\Authorization\UserHelper::mergeScopes(
-                config: $config,
-                client_id: 'any',
-                requested_scopes: '',
-                with_default: true
-            )
-        );
-
-
-        $this->assertSame(
-            [
-                'member:phones',
-                'member:localization:precise',
-                'member:due_date',
-            ],
-            \GaletteOAuth2\Authorization\UserHelper::mergeScopes(
-                $config,
-                'galette_cli',
-                'member:phones member:localization:precise'
-            )
-        );
-
-        $this->assertSame(
-            [
-                'member:phones',
-                'member:localization:precise',
-                'member:due_date',
-            ],
-            \GaletteOAuth2\Authorization\UserHelper::mergeScopes(
-                $config,
-                'galette_cli',
-                'member:phones;member:localization:precise'
-            )
-        );
-
-        $client_id = 'galette_test';
-        $test_config = new \GaletteOAuth2\Tools\Config([$client_id => ['scopes' => 'member:phones;member:localization:precise']]);
-        $this->assertSame(
-            [
-                'member:phones',
-                'member:localization:precise'
-            ],
-            \GaletteOAuth2\Authorization\UserHelper::mergeScopes(
-                $test_config,
-                'galette_test',
-                []
-            )
-        );
+        $this->assertSame('User not found.', $message);
+        $this->expectLogEntry(Analog::ERROR, 'No member #42');
     }
 }

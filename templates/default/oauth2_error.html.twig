@@ -6,8 +6,6 @@
 
 {% extends "public_page.html.twig" %}
 
-{% set ext_auth = true %}
-
 {% block content %}
     <div class="ui red message">
         <div class="header">
@@ -15,6 +13,7 @@
             {{ _T("OAuth2 error", "oauth2") }}
         </div>
         <p>{{ error_message }}</p>
+        <p>{{ hint }}</p>
     </div>
 
     <div class="ui basic center aligned segment">

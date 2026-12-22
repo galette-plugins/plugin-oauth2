@@ -6,12 +6,12 @@ and how to run them.
 
 ## OAuth2 specific setup
 
-The authorization server needs its keys and configuration. `tests/e2e/setup.sh`
-creates them, from the plugin directory:
+Test applications must be imported in Galette. `tests/e2e/setup.sh` does it, on the
+database Galette is configured with; run it from the plugin directory:
 
 ```bash
 cd galette/plugins/plugin-oauth2
-bash tests/e2e/setup.sh
+GALETTE_TESTS=1 bash tests/e2e/setup.sh
 ```
 
 On CI, the `plugin-e2e` workflow of [galette/.github](https://github.com/galette/.github)
@@ -27,22 +27,17 @@ npx playwright test galette/plugins/plugin-oauth2/tests/e2e/specs/
 
 ## Test Coverage
 
-The E2E tests cover:
+The E2E tests cover an application set up for version 3 of the plugin, left as it is:
 
-1. **Complete OAuth2 Authorization Code Flow**
-   - Client redirects user to Galette OAuth2
-   - User logs in on OAuth2 login page
-   - User approves authorization
-   - Client receives authorization code
-   - Client exchanges code for access token
-   - Client retrieves user information with access token
+1. **Complete flow**
+   - The application sends the member to the address of the plugin
+   - The member signs in, then agrees, on the pages of Galette
+   - The application exchanges the code, then reads user information
+   - The member logs out, and goes back to the application
+   - Nothing is asked again the next time
 
-2. **Error Handling**
-   - Invalid client_id shows error
-
-3. **UI Validation**
-   - OAuth2 login page displays correctly
-   - All form elements are visible
+2. **Error handling**
+   - An application that has not been imported gets an error page
 
 ## Notes
 

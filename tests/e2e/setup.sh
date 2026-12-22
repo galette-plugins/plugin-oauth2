@@ -8,19 +8,6 @@
 
 set -euo pipefail
 
-if [ -f config/private.key ]; then
-    echo "config/private.key exists, keeping the current keys and configuration"
-    exit 0
-fi
+CONSOLE="${GALETTE_PATH:-../../..}/bin/console"
 
-openssl genrsa -out config/private.key 2048
-openssl rsa -in config/private.key -pubout -out config/public.key
-chmod 660 config/*.key
-
-{
-    echo '<?php'
-    echo 'declare(strict_types=1);'
-    echo "\$encryptionKey = '$(vendor/bin/generate-defuse-key)';"
-} > config/encryption-key.php
-
-cp tests/config/config.yml config/config.yml
+php "$CONSOLE" oauth:import-plugin --file="$PWD/tests/config/config.yml"

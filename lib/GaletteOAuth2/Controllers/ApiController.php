@@ -12,18 +12,23 @@ namespace GaletteOAuth2\Controllers;
 
 use Analog\Analog;
 use DI\Attribute\Inject;
+use Galette\Api\Middleware\TokenAuthentication;
 use Galette\Controllers\AbstractPluginController;
 use Galette\Controllers\Attributes\Route;
+use Galette\Core\AuthThrottle;
+use Galette\Core\History;
+use Galette\Entity\ApiToken;
+use Galette\Entity\OAuthClient;
+use Galette\OAuth\OpenIdProvider;
 use GaletteOAuth2\Authorization\UserAuthorizationException;
 use GaletteOAuth2\Authorization\UserHelper;
 use GaletteOAuth2\Tools\Config;
-use GaletteOAuth2\Tools\Debug;
 use League\OAuth2\Server\Exception\OAuthServerException;
-use League\OAuth2\Server\ResourceServer;
 use Psr\Http\Message\ResponseInterface;
-use RKA\Session;
 use Slim\Psr7\Request;
 use Slim\Psr7\Response;
+
+use function Safe\preg_match;
 
 /**
  * Controller for API
@@ -40,54 +45,118 @@ final class ApiController extends AbstractPluginController
     protected array $module_info;
     #[Inject]
     protected Config $config;
-    #[Inject("oauth_session")]
-    protected Session $session;
-    #[Inject]
-    protected ResourceServer $server;
     #[Inject]
     protected UserHelper $userHelper;
+    #[Inject]
+    protected AuthThrottle $throttle;
+    #[Inject]
+    protected OpenIdProvider $provider;
 
     /**
      * Get authenticated member information
      */
     #[Route(name: 'oauth2_user', pattern: '/user', requiresAuth: false)]
-    public function user(Request $request, Response $response): Response|ResponseInterface
+    public function user(Request $request, Response $response): ResponseInterface
     {
-        Debug::logRequest('api/user()', $request);
-
         try {
-            $rep = $this->server->validateAuthenticatedRequest($request);
-        } catch (OAuthServerException $exception) {
-            return $exception->generateHttpResponse($response);
-        }
-
-        $oauth_user_id = (int)$rep->getAttribute('oauth_user_id'); //SESSION is empty, use decrypted data
-        $client_id = $rep->getAttribute('oauth_client_id');
-        Debug::log("api/user() load user #{$oauth_user_id}");
-
-        try {
+            $token = $this->getToken($request);
+            $client = new OAuthClient($this->zdb, (int)$token->getApplicationId());
+            if (!$client->isActive()) {
+                throw OAuthServerException::accessDenied('Application has been turned off');
+            }
             $data = $this->userHelper->getUserData(
-                id: $oauth_user_id,
-                acl: UserHelper::getAuthorization($this->config, $client_id),
-                //only scopes the user has consented to, stored in the token
-                scopes: UserHelper::mergeScopes(
-                    config: null,
-                    client_id: $client_id,
-                    requested_scopes: $rep->getAttribute('oauth_scopes')
-                ),
-                legacy: (bool)$this->config->get($client_id . '.legacy_data', default: false)
+                id: $token->getMemberId(),
+                client: $client,
+                //only what the member has agreed to
+                scopes: array_values($token->getScopes()),
+                legacy: $this->config->hasLegacyData($client->getClientId())
             );
+        } catch (OAuthServerException $e) {
+            // no log: answered to the application
+            $answer = $e->generateHttpResponse($response);
+            return $e->getHttpStatusCode() === 429
+                ? $answer->withHeader('Retry-After', (string)$this->getDelay())
+                : $answer;
         } catch (UserAuthorizationException $e) {
-            $this->userHelper->logout();
-            Analog::log(
-                'api/user() error : ' . $e->getMessage(),
-                Analog::ERROR
-            );
+            Analog::log('OAuth2: user data refused: ' . $e->getMessage(), Analog::WARNING);
             return $this->withJson($response, ['message' => $e->getMessage()], 401);
         }
 
-        Debug::log('api/user() exit.');
+        $token->touch();
+        return $this->withJson($response, $data)->withHeader('Cache-Control', 'no-store');
+    }
 
-        return $this->withJson($response, $data);
+    /**
+     * Get the token of a request
+     *
+     * Nobody is logged in: this is a web page for Galette, with a session, that
+     * a token must not open.
+     *
+     * @param Request $request Request
+     *
+     * @throws OAuthServerException
+     */
+    private function getToken(Request $request): ApiToken
+    {
+        $matches = [];
+        if (
+            !$this->provider->isEnabled()
+            || preg_match('/^Bearer\s+(\S+)$/i', $request->getHeaderLine('Authorization'), $matches) !== 1
+        ) {
+            throw OAuthServerException::accessDenied('Missing "Authorization" header');
+        }
+
+        $token = ApiToken::findByTokenEvenExpired($this->zdb, $matches[1] ?? '');
+        if ($token === null) {
+            $this->countUnknownToken();
+        }
+        //expired ones are not guesses: the application has to renew them
+        if ($token === null || $token->isExpired() || !$token->isFromApplication()) {
+            throw OAuthServerException::accessDenied('Access token is not valid');
+        }
+        return $token;
+    }
+
+    /**
+     * Count an unknown token, as the API of Galette does
+     *
+     * Only such tokens are delayed: all members of a site come from its
+     * address, and must not be stopped by the token of another one.
+     *
+     * @throws OAuthServerException When there are too many of them
+     */
+    private function countUnknownToken(): void
+    {
+        if ($this->getDelay() > 0) {
+            throw new OAuthServerException(
+                message: 'Too many invalid tokens, retry later.',
+                code: 0,
+                errorType: 'temporarily_unavailable',
+                httpStatusCode: 429
+            );
+        }
+        $this->throttle->recordEvent(
+            scope: AuthThrottle::SCOPE_API_TOKEN_IP,
+            identifier: $this->getAddress(),
+            attempts: TokenAuthentication::MAX_FAILURES,
+            window: TokenAuthentication::WINDOW
+        );
+    }
+
+    /**
+     * Get the time unknown tokens are refused for, in seconds
+     */
+    private function getDelay(): int
+    {
+        return $this->throttle->getDelayForEvent(AuthThrottle::SCOPE_API_TOKEN_IP, $this->getAddress());
+    }
+
+    /**
+     * Get the address unknown tokens are counted for
+     */
+    private function getAddress(): string
+    {
+        $address = AuthThrottle::normalizeAddress(History::findUserIPAddress($this->preferences));
+        return $address !== '' ? $address : 'unknown';
     }
 }

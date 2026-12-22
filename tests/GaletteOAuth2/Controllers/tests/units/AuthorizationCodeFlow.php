@@ -10,11 +10,20 @@ declare(strict_types=1);
 
 namespace GaletteOAuth2\Controllers\tests\units;
 
+use Analog\Analog;
+use Galette\Api\Middleware\TokenAuthentication;
+use Galette\Entity\Adherent;
+use Galette\Entity\ApiToken;
+use Galette\Entity\OAuthClient;
+use Galette\OAuth\PluginImport;
 use Galette\Tests\GaletteRoutingTestCase;
 use Psr\Http\Message\ResponseInterface;
 
+use function Safe\json_decode;
+use function Safe\parse_url;
+
 /**
- * Authorization code flow tests: code, tokens and user data
+ * An application set up for version 3 of the plugin, left as it is, once imported in Galette
  *
  * @author Johan Cwiklinski <johan@x-tnd.be>
  */
@@ -25,7 +34,7 @@ class AuthorizationCodeFlow extends GaletteRoutingTestCase
 
     private const string CLIENT_ID = 'galette_cli';
     private const string CLIENT_SECRET = 'cli-secret-for-tests';
-    private const string REDIRECT_URI = 'http://localhost:8888';
+    private const string REDIRECT_URI = 'http://127.0.0.1:8888/callback';
 
     /**
      * Set up tests
@@ -33,8 +42,12 @@ class AuthorizationCodeFlow extends GaletteRoutingTestCase
     public function setUp(): void
     {
         parent::setUp();
-
-        $this->session = $this->container->get('oauth_session');
+        //always set by web servers, failures are counted by address
+        $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+        //nothing to enable: Galette does it while the plugin is active
+        $this->assertFalse($this->preferences->pref_openid_enabled);
+        $import = $this->container->get(PluginImport::class);
+        $this->assertSame(3, $import->import($import->read(OAUTH2_CONFIGPATH . '/config.yml')));
     }
 
     /**
@@ -42,47 +55,67 @@ class AuthorizationCodeFlow extends GaletteRoutingTestCase
      */
     public function tearDown(): void
     {
-        unset(
-            $this->session->isLoggedIn,
-            $this->session->user_id,
-            $this->session->client_id
-        );
+        unset($_SERVER['REMOTE_ADDR'], $this->session->oauth2_client_id);
         parent::tearDown();
     }
 
     /**
-     * Get an authorization code, as if member had logged in and approved
-     *
-     * @param int      $member_id Member ID
-     * @param string[] $scopes    Scopes checked on the consent screen
+     * Log an administrator in
      */
-    private function getAuthorizationCode(int $member_id, array $scopes): string
+    private function logAdmin(): Adherent
     {
-        $this->session->isLoggedIn = 'yes';
-        $this->session->user_id = $member_id;
-        $this->session->client_id = self::CLIENT_ID;
+        $member = $this->getAdminMember($this->getMemberOne());
+        $data = $this->dataAdherentOne();
+        $this->assertTrue($this->login->login($data['login_adh'], $data['mdp_adh']));
+        return $member;
+    }
 
-        $request = $this->createRequest(
-            route_name: OAUTH2_PREFIX . '_doAuthorize',
-            method: 'POST',
-            query_params: [
+    /**
+     * Send an authorization request to the address of the plugin
+     *
+     * @param array<string, string> $params Parameters to change
+     */
+    private function authorize(array $params = []): ResponseInterface
+    {
+        return $this->app->handle($this->createRequest(
+            route_name: 'oauth2_authorize',
+            query_params: $params + [
                 'response_type' => 'code',
                 'client_id' => self::CLIENT_ID,
                 'redirect_uri' => self::REDIRECT_URI,
-                'scope' => implode(' ', $scopes),
+                'scope' => 'member member:localization',
                 'state' => 'flow-state',
             ]
-        );
-        $request = $request->withParsedBody(['approve' => '', 'scopes' => $scopes]);
-        $test_response = $this->app->handle($request);
+        ));
+    }
 
-        $this->assertSame(302, $test_response->getStatusCode());
-        $location = $test_response->getHeaderLine('Location');
-        $this->assertStringStartsWith(self::REDIRECT_URI . '?', $location);
-        parse_str((string)parse_url($location, PHP_URL_QUERY), $args);
+    /**
+     * Get query parameters of the address a response leads to
+     *
+     * @param ResponseInterface $response Response
+     * @param string            $address  Expected address
+     *
+     * @return array<mixed>
+     */
+    private function follow(ResponseInterface $response, string $address): array
+    {
+        $this->assertSame(302, $response->getStatusCode(), (string)$response->getBody());
+        $location = $response->getHeaderLine('Location');
+        $this->assertSame($address, explode('?', $location)[0]);
+        parse_str((string)parse_url($location, PHP_URL_QUERY), $params);
+        return $params;
+    }
+
+    /**
+     * Get an authorization code: the member agrees on the page of Galette
+     */
+    private function getAuthorizationCode(): string
+    {
+        $params = $this->follow($this->authorize(), $this->routeparser->urlFor('oauthAuthorize'));
+        $request = $this->createRequest(route_name: 'doOauthAuthorize', method: 'POST', query_params: $params);
+        $args = $this->follow($this->app->handle($request->withParsedBody(['authorize' => '1', 'member_id' => (string)$this->login->id])), self::REDIRECT_URI);
         $this->assertSame('flow-state', $args['state']);
         $this->assertIsString($args['code']);
-
         return $args['code'];
     }
 
@@ -94,17 +127,13 @@ class AuthorizationCodeFlow extends GaletteRoutingTestCase
     private function requestToken(array $params): ResponseInterface
     {
         $request = $this->createRequest(
-            route_name: OAUTH2_PREFIX . '_token',
+            route_name: 'oauth2_token',
             method: 'POST',
             content_type: 'application/x-www-form-urlencoded'
         );
-        $request = $request->withParsedBody(
-            $params + [
-                'client_id' => self::CLIENT_ID,
-                'client_secret' => self::CLIENT_SECRET,
-            ]
-        );
-        return $this->app->handle($request);
+        return $this->app->handle($request->withParsedBody(
+            $params + ['client_id' => self::CLIENT_ID, 'client_secret' => self::CLIENT_SECRET]
+        ));
     }
 
     /**
@@ -116,194 +145,238 @@ class AuthorizationCodeFlow extends GaletteRoutingTestCase
      */
     private function exchangeCode(string $code): array
     {
-        $test_response = $this->requestToken([
+        $response = $this->requestToken([
             'grant_type' => 'authorization_code',
             'code' => $code,
             'redirect_uri' => self::REDIRECT_URI,
+            //sent by some applications, with names Galette does not know
+            'scope' => 'member'
         ]);
-        $this->assertSame(200, $test_response->getStatusCode(), (string)$test_response->getBody());
-
-        $tokens = json_decode((string)$test_response->getBody(), associative: true);
-        $this->assertIsArray($tokens);
-        return $tokens;
+        $this->assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+        return $this->decode($response);
     }
 
     /**
-     * Get user data with an access token
+     * Get user data
      *
-     * @param string $access_token Access token
+     * @param ?string $token Access token
      */
-    private function requestUser(string $access_token): ResponseInterface
+    private function requestUser(?string $token): ResponseInterface
     {
-        $request = $this->createRequest(route_name: OAUTH2_PREFIX . '_user');
-        $request = $request->withHeader('Authorization', 'Bearer ' . $access_token);
-        return $this->app->handle($request);
+        $request = $this->createRequest(route_name: 'oauth2_user');
+        return $this->app->handle($token === null ? $request : $request->withHeader('Authorization', 'Bearer ' . $token));
     }
 
     /**
-     * Test exchanging a code for tokens
+     * Decode a JSON answer
+     *
+     * @param ResponseInterface $response Response
+     *
+     * @return array<string, mixed>
      */
-    public function testTokenFromAuthorizationCode(): void
+    private function decode(ResponseInterface $response): array
     {
-        $member = $this->getAdminMember($this->getMemberOne());
-        $tokens = $this->exchangeCode($this->getAuthorizationCode($member->id, ['member']));
-
-        $this->assertSame('Bearer', $tokens['token_type']);
-        $this->assertSame(3600, $tokens['expires_in']);
-        $this->assertNotEmpty($tokens['access_token']);
-        $this->assertNotEmpty($tokens['refresh_token']);
+        $data = json_decode((string)$response->getBody(), associative: true);
+        $this->assertIsArray($data);
+        return $data;
     }
 
     /**
-     * Test code exchange requires client secret and same redirect URI
+     * Get the application
      */
-    public function testTokenRequiresClientSecretAndRedirectUri(): void
+    private function getClient(): OAuthClient
     {
-        $member = $this->getAdminMember($this->getMemberOne());
-        $code = $this->getAuthorizationCode($member->id, ['member']);
-
-        $test_response = $this->requestToken([
-            'grant_type' => 'authorization_code',
-            'code' => $code,
-            'redirect_uri' => self::REDIRECT_URI,
-            'client_secret' => 'wrong-secret',
-        ]);
-        $this->assertSame(401, $test_response->getStatusCode());
-        $body = json_decode((string)$test_response->getBody(), associative: true);
-        $this->assertSame('invalid_client', $body['error']);
-
-        $test_response = $this->requestToken([
-            'grant_type' => 'authorization_code',
-            'code' => $code,
-            'redirect_uri' => 'http://127.0.0.1/callback',
-        ]);
-        $this->assertSame(400, $test_response->getStatusCode());
-        $body = json_decode((string)$test_response->getBody(), associative: true);
-        $this->assertSame('invalid_request', $body['error']);
+        return self::notNull(OAuthClient::findByClientId($this->zdb, self::CLIENT_ID));
     }
 
     /**
-     * Test refreshing tokens
+     * Sign in, read user data, then refresh tokens
      */
-    public function testRefreshToken(): void
+    public function testFlow(): void
     {
-        $member = $this->getAdminMember($this->getMemberOne());
-        $tokens = $this->exchangeCode($this->getAuthorizationCode($member->id, ['member', 'member:due_date']));
-
-        $test_response = $this->requestToken([
-            'grant_type' => 'refresh_token',
-            'refresh_token' => $tokens['refresh_token'],
-        ]);
-        $this->assertSame(200, $test_response->getStatusCode(), (string)$test_response->getBody());
-        $refreshed = json_decode((string)$test_response->getBody(), associative: true);
-        $this->assertNotSame($tokens['access_token'], $refreshed['access_token']);
-        $this->assertNotSame($tokens['refresh_token'], $refreshed['refresh_token']);
-
-        //refreshed token keeps scopes
-        $test_response = $this->requestUser($refreshed['access_token']);
-        $this->assertSame(200, $test_response->getStatusCode());
-        $data = json_decode((string)$test_response->getBody(), associative: true);
-        $this->assertArrayHasKey('due_date', $data);
-    }
-
-    /**
-     * Test user data follow granted scopes
-     */
-    public function testUserData(): void
-    {
-        $member = $this->getAdminMember($this->getMemberOne());
+        $member = $this->logAdmin();
         $data = $this->dataAdherentOne();
 
-        $tokens = $this->exchangeCode($this->getAuthorizationCode($member->id, ['member']));
-        $test_response = $this->requestUser($tokens['access_token']);
-        $this->assertSame(200, $test_response->getStatusCode());
-        $this->assertSame('application/json', $test_response->getHeaderLine('Content-Type'));
-        $user = json_decode((string)$test_response->getBody(), associative: true);
+        $tokens = $this->exchangeCode($this->getAuthorizationCode());
+        $this->assertSame('Bearer', $tokens['token_type']);
+        $this->assertEqualsWithDelta(3600, $tokens['expires_in'], 5);
+        //needs the address of Galette to be set, and applications do not know of it
+        $this->assertArrayNotHasKey('id_token', $tokens);
 
+        //the application has no session, and must not be given the one of the member
+        $this->login->logOut();
+        $response = $this->requestUser($tokens['access_token']);
+        $this->assertFalse($this->login->isLogged());
+        $this->assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+        $this->assertSame('application/json', $response->getHeaderLine('Content-Type'));
+        $user = $this->decode($response);
         $this->assertSame($member->id, $user['id']);
         $this->assertSame((string)$member->id, $user['sub']);
         $this->assertSame($data['login_adh'], $user['username']);
         $this->assertSame($data['email_adh'], $user['email']);
-        foreach (['birthdate', 'address', 'phone', 'socials', 'groups', 'due_date'] as $key) {
+        $this->assertArrayHasKey('due_date', $user);
+        foreach (['birthdate', 'address', 'phone', 'socials', 'groups'] as $key) {
             $this->assertArrayNotHasKey($key, $user);
         }
 
-        $tokens = $this->exchangeCode(
-            $this->getAuthorizationCode(
-                $member->id,
-                ['member', 'member:personal', 'member:localization', 'member:groups', 'member:due_date']
-            )
-        );
-        $test_response = $this->requestUser($tokens['access_token']);
-        $this->assertSame(200, $test_response->getStatusCode());
-        $user = json_decode((string)$test_response->getBody(), associative: true);
-
-        $this->assertArrayHasKey('birthdate', $user);
-        $this->assertArrayHasKey('address', $user);
-        $this->assertArrayNotHasKey('street_address', $user['address']);
-        $this->assertContains('admin', $user['groups']);
-        $this->assertArrayHasKey('due_date', $user);
+        $response = $this->requestToken([
+            'grant_type' => 'refresh_token',
+            'refresh_token' => $tokens['refresh_token'],
+            'scope' => 'member member:due_date'
+        ]);
+        $this->assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+        $refreshed = $this->decode($response);
+        $this->assertNotSame($tokens['access_token'], $refreshed['access_token']);
+        $this->assertSame($user, $this->decode($this->requestUser($refreshed['access_token'])));
+        $this->assertSame(401, $this->requestUser($tokens['access_token'])->getStatusCode());
     }
 
     /**
-     * Test user data are sent in member's language, not in the one of client's request
+     * Scopes are the ones of the application, and nothing that gives access to the API
      */
-    public function testUserDataInMemberLanguage(): void
+    public function testScopes(): void
     {
-        $this->logSuperAdmin();
-        $member = clone $this->getMemberOne();
-        $check = $member->check(
-            [
-                'bool_admin_adh' => '1',
-                'pref_lang' => 'fr_FR',
-                'sexe_adh' => \Galette\Entity\Adherent::MAN,
-            ],
-            [],
-            []
-        );
-        if (is_array($check)) {
-            var_dump($check);
-        }
-        $this->assertTrue($check);
-        $this->assertTrue($member->store());
-        $this->login->logout();
-
-        $tokens = $this->exchangeCode(
-            $this->getAuthorizationCode($member->id, ['member', 'member:personal', 'member:groups'])
-        );
-        $this->assertSame('en_US', $this->i18n->getID());
-        $test_response = $this->requestUser($tokens['access_token']);
-        $this->assertSame(200, $test_response->getStatusCode());
-        $user = json_decode((string)$test_response->getBody(), associative: true);
-
-        $this->assertSame('fr_FR', $user['locale']);
-        $this->assertSame('Homme', $user['gender']);
-        $this->assertSame($this->dataAdherentOne()['ddn_adh'], $user['birthdate']);
-        $this->assertSame(['Non-member', 'admin'], $user['groups']);
-        $this->assertSame('en_US', $this->i18n->getID());
+        $this->assertTrue($this->getClient()->setScopes(['openid', 'profile', 'groups', 'read'])->save());
+        $params = $this->follow($this->authorize(['scope' => 'anything']), $this->routeparser->urlFor('oauthAuthorize'));
+        $this->assertSame('profile groups', $params['scope']);
+        $this->assertSame('flow-state', $params['state']);
+        $this->assertSame(self::REDIRECT_URI, $params['redirect_uri']);
     }
 
     /**
-     * Test user data are refused when member is no longer authorized
+     * Wrong secrets and addresses are refused
      */
-    public function testUserDataRequiresAuthorization(): void
+    public function testTokenRequiresClientSecretAndRedirectUri(): void
     {
-        //galette_cli requires a team member, member one is not admin
+        $this->logAdmin();
+        $params = [
+            'grant_type' => 'authorization_code',
+            'code' => $this->getAuthorizationCode(),
+            'redirect_uri' => self::REDIRECT_URI
+        ];
+
+        $response = $this->requestToken(['client_secret' => 'wrong-secret'] + $params);
+        $this->assertSame(401, $response->getStatusCode());
+        $this->assertSame('invalid_client', $this->decode($response)['error']);
+
+        $response = $this->requestToken(['redirect_uri' => 'http://127.0.0.1/other'] + $params);
+        $this->assertSame(400, $response->getStatusCode());
+    }
+
+    /**
+     * User data require a token given to an application
+     */
+    public function testUserWithoutValidToken(): void
+    {
         $member = $this->getMemberOne();
+        $personal = (new ApiToken($this->zdb))
+            ->setMemberId((int)$member->id)
+            ->setName('Tests')
+            ->setScopes([ApiToken::SCOPE_READ]);
+        $this->assertTrue($personal->save());
 
-        $tokens = $this->exchangeCode($this->getAuthorizationCode($member->id, ['member']));
-        $test_response = $this->requestUser($tokens['access_token']);
+        foreach ([null, 'not-a-valid-token', $personal->getToken()] as $token) {
+            $response = $this->requestUser($token);
+            $this->assertSame(401, $response->getStatusCode());
+            $this->assertSame('access_denied', $this->decode($response)['error']);
+        }
 
-        $this->assertSame(401, $test_response->getStatusCode());
-        $this->assertSame('application/json', $test_response->getHeaderLine('Content-Type'));
-        $body = json_decode((string)$test_response->getBody(), associative: true);
-        $this->assertSame(
-            "Sorry, you can't login because you are not a team member.",
-            $body['message']
+        //one has been counted already
+        for ($i = 1; $i < TokenAuthentication::MAX_FAILURES; ++$i) {
+            $this->assertSame(401, $this->requestUser('not-a-valid-token')->getStatusCode());
+        }
+        $response = $this->requestUser('not-a-valid-token');
+        $this->assertSame(429, $response->getStatusCode());
+        $this->assertGreaterThan(0, (int)$response->getHeaderLine('Retry-After'));
+    }
+
+    /**
+     * All members of a site come from its address: wrong tokens must not stop the others
+     */
+    public function testWrongTokensDoNotStopOthers(): void
+    {
+        $this->logAdmin();
+        $tokens = $this->exchangeCode($this->getAuthorizationCode());
+        for ($i = 0; $i < TokenAuthentication::MAX_FAILURES; ++$i) {
+            $this->requestUser('not-a-valid-token');
+        }
+        $this->assertSame(429, $this->requestUser('not-a-valid-token')->getStatusCode());
+        $this->assertSame(200, $this->requestUser($tokens['access_token'])->getStatusCode());
+    }
+
+    /**
+     * Expired tokens are not guesses
+     */
+    public function testExpiredTokens(): void
+    {
+        $this->logAdmin();
+        $tokens = $this->exchangeCode($this->getAuthorizationCode());
+        $this->zdb->dbal->executeStatement(
+            'UPDATE ' . PREFIX_DB . ApiToken::TABLE . " SET expiration_date = '2020-01-01 00:00:00'"
         );
-        $this->expectLogEntry(
-            \Analog\Analog::ERROR,
-            "api/user() error : Sorry, you can't login because you are not a team member."
+        for ($i = 0; $i <= TokenAuthentication::MAX_FAILURES; ++$i) {
+            $this->assertSame(401, $this->requestUser($tokens['access_token'])->getStatusCode());
+        }
+        $this->assertSame(401, $this->requestUser('not-a-valid-token')->getStatusCode());
+    }
+
+    /**
+     * What has changed since the member signed in is taken into account
+     */
+    public function testAccessEnds(): void
+    {
+        $this->logAdmin();
+        $tokens = $this->exchangeCode($this->getAuthorizationCode());
+
+        $this->assertTrue($this->getClient()->setAccessLevel(OAuthClient::ACCESS_UP_TO_DATE)->save());
+        $response = $this->requestUser($tokens['access_token']);
+        $this->assertSame(401, $response->getStatusCode());
+        $message = "Sorry, you can't login because you are not an up-to-date member.";
+        $this->assertSame(['message' => $message], $this->decode($response));
+        $this->expectLogEntry(Analog::WARNING, 'OAuth2: user data refused: ' . $message);
+
+        $this->assertTrue($this->getClient()->setActive(active: false)->save());
+        $this->assertSame(401, $this->requestUser($tokens['access_token'])->getStatusCode());
+    }
+
+    /**
+     * Applications that have not been imported are told what to do
+     */
+    public function testUnknownApplication(): void
+    {
+        $response = $this->authorize(['client_id' => 'galette_noredirect']);
+        $this->assertSame(400, $response->getStatusCode());
+        $this->assertStringContainsString('Applications must be imported in Galette', (string)$response->getBody());
+        $this->expectLogEntry(Analog::WARNING, 'OAuth2: unknown application');
+    }
+
+    /**
+     * Send a log out request, and get what Galette is asked for
+     *
+     * @param string $method HTTP method
+     *
+     * @return array<mixed>
+     *
+     * @phpstan-impure
+     */
+    private function logOutFromSite(string $method = 'GET'): array
+    {
+        return $this->follow(
+            $this->app->handle($this->createRequest(route_name: 'oauth2_logout', method: $method)),
+            $this->routeparser->urlFor('oauthLogout')
         );
+    }
+
+    /**
+     * Applications do not tell who they are when they log members out
+     */
+    public function testLogout(): void
+    {
+        $this->assertSame([], $this->logOutFromSite());
+
+        $this->authorize();
+        $expected = ['client_id' => self::CLIENT_ID, 'post_logout_redirect_uri' => 'http://127.0.0.1/bye'];
+        $this->assertSame($expected, $this->logOutFromSite());
+        $this->assertSame($expected, $this->logOutFromSite('POST'));
     }
 }

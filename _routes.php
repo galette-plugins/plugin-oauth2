@@ -22,9 +22,6 @@ declare(strict_types=1);
  * @var \Slim\Routing\RouteCollectorProxy<\DI\Container> $app
  */
 
-//Include specific classes (league/oauth2_server and tools)
-require_once __DIR__ . '/vendor/autoload.php';
-
 require __DIR__ . '/_dependencies.php';
 
 // Test callback route for E2E tests (only in test environment)

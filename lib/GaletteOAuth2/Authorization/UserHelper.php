@@ -10,246 +10,70 @@ declare(strict_types=1);
 
 namespace GaletteOAuth2\Authorization;
 
-use Analog\Analog;
-use DI\Attribute\Inject;
-use Galette\Core\AuthThrottle;
 use Galette\Core\Db;
-use Galette\Core\History;
 use Galette\Core\I18n;
-use Galette\Core\Login;
 use Galette\Core\ObjectFactory;
-use Galette\Core\Preferences;
-use Galette\Core\TwoFactorAuth;
-use Galette\Core\TwoFactorSecret;
 use Galette\Entity\Adherent;
+use Galette\Entity\OAuthClient;
 use Galette\Entity\Social;
 use Galette\Entity\Status;
-use GaletteOAuth2\Tools\Config;
-use GaletteOAuth2\Tools\Debug;
-use RKA\Session;
-use Slim\Flash\Messages;
+use Galette\OAuth\MemberAccess;
+use Galette\OAuth\OpenIdProvider;
+
+use function Safe\preg_match;
+use function Safe\preg_split;
 
 /**
- * Helpers for user authorization
+ * Data of a member, as applications of the plugin know them
+ *
+ * Scopes are the ones of Galette.
  *
  * @author Manuel Hervouet <manuelh78dev@ik.me>
  * @author Johan Cwiklinski <johan@x-tnd.be>
  */
 final readonly class UserHelper
 {
-    public const string AUTH_TEAMONLY = 'teamonly';
-    public const string AUTH_UPTODATE = 'uptodate';
-    public const string AUTH_ACTIVE = 'active';
-
     /**
      * Constructor
      */
     public function __construct(
         private Db $zdb,
-        private Login $login,
-        private History $history,
-        private Preferences $preferences,
         private I18n $i18n,
-        private Messages $flash,
         private ObjectFactory $factory,
-        #[Inject('oauth_session')]
-        private Session $session
+        private MemberAccess $access
     ) {
     }
 
     /**
-     * Log in a member
+     * Get the scopes to ask for an application
      *
-     * @param string       $nick     Login
-     * @param string       $password Password
-     * @param AuthThrottle $throttle Authentication throttle
+     * There is no identity token: applications of the plugin do not know of it,
+     * and it requires the address of Galette to be set.
      *
-     * @return int|false Member ID, false on failure
+     * @param OAuthClient $client Application
+     *
+     * @return list<string> Empty when it is not meant to sign members in
      */
-    public function login(string $nick, string $password, AuthThrottle $throttle): int|false
+    public static function getScopes(OAuthClient $client): array
     {
-        //a second factor owed by a previous attempt must not outlive it
-        unset($this->session->login);
-
-        if (trim($nick) === '' || trim($password) === '') {
-            return false;
-        }
-
-        //evaluated before any credential check, so that a locked out caller
-        //costs nothing but a lookup
-        $delay = $throttle->getRetryDelay($nick);
-        if ($delay > 0) {
-            //no countdown on the page: how long is left measures what has been
-            //tried, and it belongs in the log
-            $this->flash->addMessage(
-                'error_detected',
-                _T("Too many failed attempts. Please try again later.")
-            );
-            $this->history->add(_T("Authentication throttled"), $nick);
-            Analog::log(
-                'Authentication throttled for `' . $nick . '`, ' . $delay . ' seconds left.',
-                Analog::INFO
-            );
-            return false;
-        }
-
-        if ($nick === $this->preferences->pref_admin_login) {
-            $pw_superadmin = password_verify(
-                $password,
-                $this->preferences->pref_admin_pass,
-            );
-
-            if (!$pw_superadmin) {
-                $pw_superadmin = (
-                    md5($password) === $this->preferences->pref_admin_pass
-                );
-            }
-
-            if ($pw_superadmin) {
-                Analog::log(
-                    'OAuth login attempt from superadmin account',
-                    Analog::WARNING
-                );
-                $this->flash->addMessage(
-                    'error_detected',
-                    _T('Cannot OAuth login from superadmin account!', 'oauth2')
-                );
-                return false;
-            }
-        } else {
-            $this->login->logIn($nick, $password);
-        }
-
-        if ($this->login->isTwoFactorPending()) {
-            //credentials are accepted, but isLogged() stays false until the
-            //second factor is produced. The session is kept for the next step,
-            //so that the password is not carried over.
-            $this->session->login = $this->login;
-            return false;
-        }
-
-        if ($this->login->isLogged()) {
-            $throttle->recordSuccess($nick);
-            $this->session->login = $this->login;
-            $this->history->add(_T('Login'));
-
-            return $this->login->id;
-        }
-        $throttle->recordFailure($nick);
-        $this->history->add(_T('Authentication failed'), $nick);
-
-        $this->flash->addMessage(
-            'error_detected',
-            _T('Check your login / email or password.', 'oauth2')
-        );
-
-        return false;
-    }
-
-    /**
-     * Are credentials accepted, but a second factor still owed?
-     */
-    public function isTwoFactorPending(): bool
-    {
-        $login = $this->session->login ?? null;
-        return $login instanceof Login && $login->isTwoFactorPending();
-    }
-
-    /**
-     * Check the second factor of a pending login
-     *
-     * Same checks as the core challenge: throttled, and a recovery code is
-     * accepted as well. When the second factor cannot be checked any more, the
-     * pending login is dropped and isTwoFactorPending() turns false.
-     *
-     * @param string        $code     Submitted code
-     * @param TwoFactorAuth $tfa      Second factor service
-     * @param AuthThrottle  $throttle Authentication throttle
-     *
-     * @return int|false Member ID, false on failure
-     */
-    public function verifySecondFactor(string $code, TwoFactorAuth $tfa, AuthThrottle $throttle): int|false
-    {
-        if (!$this->isTwoFactorPending()) {
-            return false;
-        }
-
-        /** @var Login $login */
-        $login = $this->session->login;
-        $nick = (string)$login->login;
-
-        //evaluated before any verification: reaching this stage means holding
-        //the password, so an attacker gets no free tries at the code
-        $delay = $throttle->getSecondFactorDelay($nick);
-        if ($delay > 0) {
-            Analog::log(
-                'Second factor throttled for `' . $nick . '`, ' . $delay . ' seconds left.',
-                Analog::INFO
-            );
-            $this->flash->addMessage(
-                'error_detected',
-                _T("Too many failed attempts. Please try again later.")
-            );
-            return false;
-        }
-
-        $secret = $tfa->storeFor($login);
-        if (!$secret->isEnabled()) {
-            //removed while this session was mid-challenge
-            Analog::log(
-                'No enabled second factor for ' . $secret->getOwner() . ' during challenge',
-                Analog::WARNING
-            );
-            $throttle->recordSecondFactorFailure($nick);
-            $login->logOut();
-            unset($this->session->login);
-            $this->flash->addMessage('error_detected', _T("Two-factor authentication failed."));
-            return false;
-        }
-
-        $accepted = $tfa->verify($secret, $code)
-            || ($secret instanceof TwoFactorSecret && $secret->consumeRecoveryCode($code));
-
-        if (!$accepted) {
-            $throttle->recordSecondFactorFailure($nick);
-            $this->history->add(_T("Second factor failed"), $nick);
-            $this->flash->addMessage('error_detected', _T("Two-factor authentication failed."));
-            return false;
-        }
-
-        //the authentication is only complete now, so this is where the counters
-        //of both stages are cleared
-        $throttle->recordSuccess($nick);
-        $login->validateTwoFactor();
-        $this->session->login = $login;
-        $this->history->add(_T('Login'));
-
-        return $login->id;
-    }
-
-    /**
-     * Log out current member
-     */
-    public function logout(): void
-    {
-        $this->login->logout();
-        $this->session->login = $this->login;
-        $this->history->add(_T('Logout'));
+        $scopes = array_intersect($client->getScopes(), OpenIdProvider::SCOPES);
+        return in_array(OpenIdProvider::SCOPE_PROFILE, $scopes, strict: true)
+            ? array_values(array_diff($scopes, [OpenIdProvider::SCOPE_OPENID]))
+            : [];
     }
 
     /**
      * Get user data
      *
-     * @param int      $id     User ID
-     * @param string   $acl    Requested authorization
-     * @param string[] $scopes Scopes
-     * @param bool     $legacy Legacy mode for data
+     * @param int          $id     User ID
+     * @param OAuthClient  $client Application
+     * @param list<string> $scopes Scopes
+     * @param bool         $legacy Legacy mode for data
      *
      * @return array<string, mixed>
      * @throws UserAuthorizationException
-     * @throws \Throwable
      */
-    public function getUserData(int $id, string $acl, array $scopes, bool $legacy = false): array
+    public function getUserData(int $id, OAuthClient $client, array $scopes, bool $legacy = false): array
     {
         $member = $this->factory->make(Adherent::class);
         if (!$member->load($id)) {
@@ -262,7 +86,8 @@ final readonly class UserHelper
             $this->i18n->changeLanguage($member->language);
         }
         try {
-            return $this->buildUserData(member: $member, acl: $acl, scopes: $scopes, legacy: $legacy);
+            $this->checkAccess($member, $client, $scopes);
+            return $this->buildUserData(member: $member, scopes: $scopes, legacy: $legacy);
         } finally {
             if ($this->i18n->getID() !== $current_lang) {
                 $this->i18n->changeLanguage($current_lang);
@@ -271,83 +96,58 @@ final readonly class UserHelper
     }
 
     /**
-     * Build user data, in current language
+     * Check a member can use an application
      *
-     * @param Adherent $member Member
-     * @param string   $acl    Requested authorization
-     * @param string[] $scopes Scopes
-     * @param bool     $legacy Legacy mode for data
+     * @param Adherent     $member Member
+     * @param OAuthClient  $client Application
+     * @param list<string> $scopes Scopes
      *
-     * @return array<string, mixed>
      * @throws UserAuthorizationException
-     * @throws \Throwable
      */
-    private function buildUserData(Adherent $member, string $acl, array $scopes, bool $legacy): array
+    private function checkAccess(Adherent $member, OAuthClient $client, array $scopes): void
     {
-        //check active member? Covers $acl === self::AUTH_ACTIVE
         if (!$member->isActive()) {
             throw new UserAuthorizationException(_T("Sorry, you can't login because you are not an active member.", "oauth2"));
         }
 
-        //check email
-        if (!filter_var($member->email, FILTER_VALIDATE_EMAIL)) {
+        if (
+            in_array(OpenIdProvider::SCOPE_EMAIL, $scopes, strict: true)
+            && filter_var($member->email, FILTER_VALIDATE_EMAIL) === false
+        ) {
             throw new UserAuthorizationException(_T("Sorry, you can't login. Please, add an email address to your account.", 'oauth2'));
         }
 
-        if ($acl === self::AUTH_TEAMONLY) {
-            if (!$member->isAdmin() && !$member->isStaff() && !$member->isGroupManager(group_name: null)) {
-                throw new UserAuthorizationException(
-                    _T("Sorry, you can't login because you are not a team member.", 'oauth2')
-                );
-            }
+        if (!$this->access->isAllowed($client, (int)$member->id)) {
+            throw new UserAuthorizationException(
+                $client->getAccessLevel() === OAuthClient::ACCESS_UP_TO_DATE
+                    ? _T("Sorry, you can't login because you are not an up-to-date member.", 'oauth2')
+                    : _T("Sorry, you can't login because you are not a team member.", 'oauth2')
+            );
         }
 
-        if ($acl === self::AUTH_UPTODATE) {
-            if (!$member->isUp2Date()) {
-                throw new UserAuthorizationException(
-                    _T("Sorry, you can't login because you are not an up-to-date member.", 'oauth2')
-                );
-            }
-        }
-
-        $default_scope = array_search('member', $scopes, strict: true);
-        if ($default_scope !== false) {
-            unset($scopes[$default_scope]);
-        } else {
+        if (!in_array(OpenIdProvider::SCOPE_PROFILE, $scopes, strict: true)) {
             throw new UserAuthorizationException(
                 sprintf(
                     _T('Default scope (%s) has not been authorized.', 'oauth2'),
-                    'member'
+                    OpenIdProvider::SCOPE_PROFILE
                 )
             );
         }
+    }
 
-        $login = $member->login;
-
-        if ($legacy === true) {
-            //FIXME: I really doubt reworking names is a good idea outside a specific usage
-            $nameExplode = preg_split('/[\\s,-]+/', $member->name);
-            if (count($nameExplode) > 0) {
-                $nameFPart = $nameExplode[0];
-                //too short?
-                if (mb_strlen($nameFPart) < 4 && count($nameExplode) > 1) {
-                    $nameFPart .= $nameExplode[1];
-                }
-            } else {
-                $nameFPart = $member->name;
-            }
-
-            //Normalized format s.name (example mail usage : s.name@xxxx.xx )
-            //FIXME: why don't use email directly?
-            $login = sprintf(
-                '%s.%s',
-                mb_substr(self::stripAccents($member->surname), 0, 1),
-                self::stripAccents($nameFPart)
-            );
-        }
-
-        //FIXME: be compliant with OpenID-Connect (see https://openid.net/specs/openid-connect-core-1_0.html#StandardClaims)
-        $oauth_data = [
+    /**
+     * Build user data, in current language
+     *
+     * @param Adherent     $member Member
+     * @param list<string> $scopes Scopes
+     * @param bool         $legacy Legacy mode for data
+     *
+     * @return array<string, mixed>
+     */
+    private function buildUserData(Adherent $member, array $scopes, bool $legacy): array
+    {
+        $login = $legacy ? self::getLegacyLogin($member) : $member->login;
+        $data = [
             'id' => $member->id,
             'sub' => (string)$member->id, //drupal / OpenID-Connect
             'identifier' => $member->id, //nextcloud
@@ -355,231 +155,190 @@ final readonly class UserHelper
             'displayName' => $member->sname,
             'username' => $login,
             'userName' => $login,
-            'email' => $member->email,
-            'mail' => $member->email,
+        ];
+        if (in_array(OpenIdProvider::SCOPE_EMAIL, $scopes, strict: true)) {
+            $data += [
+                'email' => $member->email,
+                'mail' => $member->email,
+                'email_verified' => $member->isEmailVerified() //wordpress authorizer
+            ];
+        }
+        $data += [
             'locale' => $member->language, //OpenID-Connect
             'language' => $member->language,
             'status' => $member->status
         ];
 
-        //member:personal
-        if (in_array('member:personal', $scopes)) {
-            //raw value: formatted dates follow current language
-            $oauth_data['birthdate'] = $member->rbirthdate;
-            $oauth_data['birthplace'] = $member->birth_place;
-            $oauth_data['job'] = $member->job;
-            $oauth_data['gender'] = $member->sgender;
-            $oauth_data['gpgid'] = $member->gnupgid;
+        foreach ($scopes as $scope) {
+            $data += match ($scope) {
+                OpenIdProvider::SCOPE_PERSONAL => [
+                    //raw value: formatted dates follow current language
+                    'birthdate' => $member->rbirthdate,
+                    'birthplace' => $member->birth_place,
+                    'job' => $member->job,
+                    'gender' => $member->sgender,
+                    'gpgid' => $member->gnupgid
+                ],
+                OpenIdProvider::SCOPE_ADDRESS => ['address' => self::getAddress($member)],
+                OpenIdProvider::SCOPE_PHONE => self::getPhones($member),
+                OpenIdProvider::SCOPE_SOCIALS => $this->getSocials($member),
+                OpenIdProvider::SCOPE_MEMBERSHIP => ['due_date' => $member->rdue_date],
+                default => []
+            };
         }
 
-        //member:localization
-        if (in_array('member:localization', $scopes) || in_array('member:localization:precise', $scopes)) {
-            $address = new \stdClass();
-
-            if (in_array('member:localization:precise', $scopes)) {
-                $formatted = $member->getAddress();
-                if ($member->getZipcode() || $member->getTown()) {
-                    $formatted .= "\r\n\r\n";
-                    if ($member->getZipcode()) {
-                        $formatted .= $member->getZipcode() . ' ';
-                    }
-                    if ($member->getTown()) {
-                        $formatted .= $member->getTown();
-                    }
-                }
-                if ($member->getRegion()) {
-                    $formatted .= "\r\n" . $member->getRegion();
-                }
-                if ($member->getCountry()) {
-                    $formatted .= "\r\n" . $member->getCountry();
-                }
-
-                $address->formatted = $formatted;
-                $address->street_address = $member->getAddress();
-            }
-            $address->locality = $member->getTown();
-            $address->region = $member->getRegion();
-            $address->postal_code = $member->getZipcode();
-            $address->country = $member->getCountry();
-            $oauth_data['address'] = $address;
-        }
-
-        //member:phones
-        if (in_array('member:phones', $scopes)) {
-            if ($member->phone) {
-                $oauth_data['phone'] = $member->phone;
-            }
-            if ($member->gsm) {
-                if ($member->phone) {
-                    $oauth_data['mobile_phone'] = $member->gsm;
-                } else {
-                    $oauth_data['phone'] = $member->gsm;
-                }
-            }
-        }
-
-        //member:socials
-        if (in_array('member:socials', $scopes)) {
-            $socials = Social::getListForMember($this->zdb, $member->id);
-            foreach ($socials as $social) {
-                $oauth_data['socials'][$social->type] = $social->url;
-            }
-        }
-
-        //member:groups
-        if (in_array('member:groups', $scopes)) {
-            $oauth_data['groups'] = $this->getUserGroups($member, $legacy);
-        }
-
-        //member:due_date
-        if (in_array('member:due_date', $scopes)) {
-            $oauth_data['due_date'] = $member->rdue_date;
-        }
-
-        return $oauth_data;
+        $groups = $this->getUserGroups($member, $scopes, $legacy);
+        return $groups === null ? $data : $data + ['groups' => $groups];
     }
 
     /**
-     * Comma separated groups names
+     * Get login, as s.name
      *
      * @param Adherent $member Member
-     * @param bool     $legacy Legacy mode for data
-     *
-     * @return string[]
      */
-    private function getUserGroups(Adherent $member, bool $legacy = false): array
+    private static function getLegacyLogin(Adherent $member): string
     {
-        $groups = array_map(
-            fn($group) => $group->getName(),
-            array_values($member->getGroups())
+        //FIXME: I really doubt reworking names is a good idea outside a specific usage
+        $parts = preg_split('/[\\s,-]+/', $member->name);
+        $name = $parts[0];
+        //too short?
+        if (mb_strlen($name) < 4 && count($parts) > 1) {
+            $name .= $parts[1];
+        }
+
+        return sprintf(
+            '%s.%s',
+            mb_substr(self::stripAccents($member->surname), 0, 1),
+            self::stripAccents($name)
         );
+    }
 
-        //untranslated: groups are mapped by client applications, they must not depend on language
-        $status = new Status($this->zdb);
-        $groups[] = (string)$status->getLabel($member->status, translated: false);
-
-        if ($member->isAdmin()) {
-            $groups[] = 'admin';
+    /**
+     * Get postal address
+     *
+     * @param Adherent $member Member
+     *
+     * @return array<string, string>
+     */
+    private static function getAddress(Adherent $member): array
+    {
+        $town = trim($member->getZipcode() . ' ' . $member->getTown());
+        $formatted = $member->getAddress() . ($town !== '' ? "\r\n\r\n" . $town : '');
+        foreach ([$member->getRegion(), $member->getCountry()] as $line) {
+            if ($line !== '') {
+                $formatted .= "\r\n" . $line;
+            }
         }
 
-        if ($member->isStaff()) {
-            $groups[] = 'staff';
+        return [
+            'formatted' => $formatted,
+            'street_address' => $member->getAddress(),
+            'locality' => $member->getTown(),
+            'region' => $member->getRegion(),
+            'postal_code' => $member->getZipcode(),
+            'country' => $member->getCountry()
+        ];
+    }
+
+    /**
+     * Get phone numbers
+     *
+     * @param Adherent $member Member
+     *
+     * @return array<string, string>
+     */
+    private static function getPhones(Adherent $member): array
+    {
+        $phones = array_values(array_filter(
+            [(string)$member->phone, (string)$member->gsm],
+            static fn(string $phone): bool => $phone !== ''
+        ));
+        return match (count($phones)) {
+            0 => [],
+            1 => ['phone' => $phones[0]],
+            default => ['phone' => $phones[0], 'mobile_phone' => $phones[1]]
+        };
+    }
+
+    /**
+     * Get social networks
+     *
+     * @param Adherent $member Member
+     *
+     * @return array<string, array<string, string>>
+     */
+    private function getSocials(Adherent $member): array
+    {
+        $socials = [];
+        foreach (Social::getListForMember($this->zdb, (int)$member->id) as $social) {
+            $socials[$social->type] = $social->url;
+        }
+        return $socials === [] ? [] : ['socials' => $socials];
+    }
+
+    /**
+     * Get groups, along with roles: applications of the plugin look for them there
+     *
+     * @param Adherent     $member Member
+     * @param list<string> $scopes Scopes
+     * @param bool         $legacy Legacy mode for data
+     *
+     * @return ?list<string> null when the application has access to none of them
+     */
+    private function getUserGroups(Adherent $member, array $scopes, bool $legacy): ?array
+    {
+        $with_groups = in_array(OpenIdProvider::SCOPE_GROUPS, $scopes, strict: true);
+        $with_roles = in_array(OpenIdProvider::SCOPE_ROLES, $scopes, strict: true);
+        if (!$with_groups && !$with_roles) {
+            return null;
         }
 
-        if (count($member->getManagedGroups()) > 0) {
-            $groups[] = 'groupmanager';
+        $groups = [];
+        if ($with_groups) {
+            foreach ($member->getGroups() as $group) {
+                $groups[] = (string)$group->getName();
+            }
+            //untranslated: groups are mapped by client applications, they must not depend on language
+            $groups[] = (string)(new Status($this->zdb))->getLabel($member->status, translated: false);
         }
-
-        if ($member->isUp2Date()) {
+        if ($with_roles) {
+            $groups = [...$groups, ...array_keys(array_filter([
+                'admin' => $member->isAdmin(),
+                'staff' => $member->isStaff(),
+                'groupmanager' => $member->getManagedGroups() !== []
+            ]))];
+        }
+        if ($with_groups && $member->isUp2Date()) {
             $groups[] = 'uptodate';
         }
 
-        if ($legacy === true) {
-            //Add externals groups (free text in info_adh)
-            //Example #GROUPS:compta;accueil#
-            if (
-                preg_match(
-                    pattern: '/#GROUPS:([^#]*([^#]*))#/mui',
-                    subject: $member->others_infos_admin,
-                    matches: $matches,
-                    flags: PREG_OFFSET_CAPTURE
-                )
-            ) {
-                $g = $matches[1][0];
-                $groups = array_merge($groups, explode(';', $g));
-            }
-
-            //Reformat group with strtolower, remove whites & slashs
-            foreach ($groups as &$group) {
-                $group = trim($group);
-                $group = str_replace([' ', '/', '(', ')'], ['_', '', '', ''], $group);
-                $group = str_replace('__', '_', $group);
-                $group = self::stripAccents($group);
-            }
-            unset($group);
-        }
-
-        return $groups;
+        return $legacy ? self::getLegacyGroups($member, $groups, $with_groups) : $groups;
     }
 
     /**
-     * Get required authorizations
+     * Add groups written in member information, and rework names
      *
-     * @param Config $config Config instance
+     * @param Adherent     $member      Member
+     * @param list<string> $groups      Groups
+     * @param bool         $with_groups Whether the application has access to groups
+     *
+     * @return list<string>
      */
-    public static function getAuthorization(Config $config, string $client_id): string
+    private static function getLegacyGroups(Adherent $member, array $groups, bool $with_groups): array
     {
-        $acl = self::AUTH_TEAMONLY;
-        $conf_acls = $config->get($client_id . '.authorize');
-
-        if ($conf_acls === null) {
-            //not set: use default
-            return $acl;
+        //Example #GROUPS:compta;accueil#
+        $matches = [];
+        if ($with_groups && preg_match('/#GROUPS:([^#]*)#/mui', (string)$member->others_infos_admin, $matches) === 1) {
+            $groups = [...$groups, ...explode(';', $matches[1] ?? '')];
         }
 
-        if (!in_array($conf_acls, self::getKnownAuthorizations(), strict: true)) {
-            Analog::log(
-                sprintf(
-                    'Invalid authorization "%1$s" for client "%2$s"',
-                    $conf_acls,
-                    $client_id
-                ),
-                Analog::ERROR
-            );
-        } else {
-            $acl = $conf_acls;
-        }
-
-        return $acl;
-    }
-
-    /**
-     * Merge requested and configured scopes
-     *
-     * @param ?Config         $config           Config instance
-     * @param string          $client_id        Client app identifier
-     * @param string[]|string $requested_scopes Requested scopes from query string
-     * @param bool            $with_default     Add default scope
-     *
-     * @return string[]
-     */
-    public static function mergeScopes(
-        ?Config $config,
-        string $client_id,
-        array|string $requested_scopes,
-        bool $with_default = false
-    ): array {
-        $scopes = [];
-
-        //add default scope if requested
-        if ($with_default === true) {
-            $scopes[] = 'member';
-        }
-
-        //handle requested scopes
-        if (!is_array($requested_scopes)) {
-            $requested_scopes = str_replace([';', ','], ' ', $requested_scopes);
-            $requested_scopes = preg_split(pattern: '/ /', subject: $requested_scopes, limit: -1, flags: PREG_SPLIT_NO_EMPTY);
-        }
-        $scopes = array_merge($scopes, $requested_scopes);
-
-        if ($config !== null) {
-            //handle config scopes
-            $conf_scopes = $config->get($client_id . '.scopes');
-            if ($conf_scopes) {
-                if (!is_array($conf_scopes)) {
-                    $conf_scopes = str_replace([';', ','], ' ', $conf_scopes);
-                    $conf_scopes = explode(' ', $conf_scopes);
-                }
-                $scopes = array_merge($scopes, $conf_scopes);
-            }
-        }
-
-        $scopes = array_map(strtolower(...), $scopes);
-        $scopes = array_values(array_unique($scopes));
-        Debug::log('Scopes: ' . implode(' ', $scopes));
-
-        return $scopes;
+        return array_map(
+            static function (string $group): string {
+                $group = str_replace([' ', '/', '(', ')'], ['_', '', '', ''], trim($group));
+                return self::stripAccents(str_replace('__', '_', $group));
+            },
+            $groups
+        );
     }
 
     /**
@@ -588,24 +347,10 @@ final readonly class UserHelper
     public static function stripAccents(string $str): string
     {
         return mb_strtolower(
-            transliterator_transliterate(
+            (string)transliterator_transliterate(
                 "Any-Latin; Latin-ASCII; [^a-zA-Z0-9\.\ \-_] Remove;",
                 $str
             )
         );
-    }
-
-    /**
-     * Know authorizations
-     *
-     * @return string[]
-     */
-    public static function getKnownAuthorizations(): array
-    {
-        return [
-            static::AUTH_TEAMONLY,
-            static::AUTH_UPTODATE,
-            static::AUTH_ACTIVE
-        ];
     }
 }

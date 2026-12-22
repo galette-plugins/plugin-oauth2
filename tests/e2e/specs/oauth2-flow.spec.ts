@@ -4,226 +4,97 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { test as base, expect } from '@playwright/test';
-import { test } from '@e2e/fixtures/auth.fixture';
+import { test, expect, type Page } from '@playwright/test';
 
 /**
- * OAuth2 Flow E2E Tests
+ * An application set up for version 3 of the plugin, left as it is
  *
- * These tests verify the complete OAuth2 authorization code flow:
- * 1. Client initiates OAuth2 authorization
- * 2. User is redirected to Galette OAuth2 login page
- * 3. User authenticates
- * 4. User approves the authorization request
- * 5. User is redirected back to client with authorization code
- * 6. Client exchanges code for access token
- * 7. Client uses access token to get user information
- *
- * Galette shared fixtures are available via the @e2e alias:
- *   import { test } from '@e2e/fixtures/auth.fixture';
- *   test('my test', async ({ loggedInPage }) => { ... });
+ * Members sign in and agree on the pages of Galette, that the former addresses lead to.
  */
+const baseUrl = process.env.E2E_BASE_URL || 'http://127.0.0.1:8090';
+const clientId = 'galette_cli';
+const redirectUri = `${baseUrl}/plugins/oauth2/test-callback`;
+const login = 'leia.organa';
+
+function getAuthorizationUrl(state: string, client = clientId): string {
+  const params = new URLSearchParams({
+    response_type: 'code',
+    client_id: client,
+    redirect_uri: redirectUri,
+    scope: 'member member:localization',
+    state,
+  });
+  return `${baseUrl}/plugins/oauth2/authorize?${params.toString()}`;
+}
+
+async function signIn(page: Page): Promise<void> {
+  await expect(page).toHaveURL(/\/login$/);
+  await page.locator('input#login').fill(login);
+  await page.locator('input#password').fill('G@l3tte-E2E!');
+  await page.locator('input#password').press('Enter');
+}
+
 test.describe('OAuth2 Plugin', () => {
 
-  test.describe('Login Page UI', () => {
+  test('Complete OAuth2 authorization code flow', async ({ page, playwright }) => {
+    await page.goto(getAuthorizationUrl('first-state'));
+    await signIn(page);
 
-    base('OAuth2 login page displays correctly', async ({ page }) => {
-      const baseUrl = process.env.E2E_BASE_URL || 'http://127.0.0.1:8090';
-      const clientId = 'galette_cli';
+    await expect(page).toHaveURL(/\/oauth\/authorize/);
+    await expect(page.getByText('CLI for testing').first()).toBeVisible();
+    await page.locator('button[name="authorize"]').click();
 
-      const authParams = new URLSearchParams({
-        response_type: 'code',
+    await page.waitForURL(/\/plugins\/oauth2\/test-callback/);
+    const params = new URL(page.url()).searchParams;
+    expect(params.get('state')).toBe('first-state');
+    const code = params.get('code');
+    expect(code).toBeTruthy();
+
+    // the application is another computer: it does not share the session of the member
+    const application = await playwright.request.newContext();
+    const tokenResponse = await application.post(`${baseUrl}/plugins/oauth2/access_token`, {
+      form: {
+        grant_type: 'authorization_code',
+        code: code!,
+        redirect_uri: redirectUri,
         client_id: clientId,
-        redirect_uri: `${baseUrl}/callback`,
-        scope: 'member',
-        state: 'test-ui',
-      });
-      const authorizationUrl = `${baseUrl}/plugins/oauth2/authorize?${authParams.toString()}`;
-
-      await page.goto(authorizationUrl);
-
-      // Should redirect to OAuth2 login page
-      await expect(page).toHaveURL(/\/plugins\/oauth2\/login/);
-
-      // Check page elements
-      await expect(page.locator('input[name="login"]')).toBeVisible();
-      await expect(page.locator('input[name="password"]')).toBeVisible();
-      await expect(page.locator('button[type="submit"], input[type="submit"]')).toBeVisible();
-
-      // Page should have a title
-      await expect(page).toHaveTitle(/.+/);
+        client_secret: 'cli-secret-for-tests',
+      },
     });
+    expect(tokenResponse.ok(), await tokenResponse.text()).toBeTruthy();
+    const tokens = await tokenResponse.json();
+    expect(tokens.token_type).toBe('Bearer');
 
+    const userResponse = await application.get(`${baseUrl}/plugins/oauth2/user`, {
+      headers: { 'Authorization': `Bearer ${tokens.access_token}` },
+    });
+    expect(userResponse.ok(), await userResponse.text()).toBeTruthy();
+    const user = await userResponse.json();
+    expect(user).toHaveProperty('id');
+    expect(user).toHaveProperty('due_date');
+    expect(user.username).toBe(login);
+    await application.dispose();
+
+    // the application did not tell who it is: Galette remembers, and asks before logging out
+    await page.goto(`${baseUrl}/plugins/oauth2/logout`);
+    await expect(page).toHaveURL(/\/oauth\/logout\?client_id=galette_cli/);
+    // nothing answers there, and redirections cannot be mocked: only check that the member is sent back
+    const back = page.waitForRequest('http://127.0.0.1/bye');
+    await page.locator('form[action*="/oauth/logout"] button[type="submit"]').click();
+    await back;
+
+    // already agreed; in another tab, for the previous one may still be loading
+    const tab = await page.context().newPage();
+    await tab.goto(getAuthorizationUrl('second-state'));
+    await signIn(tab);
+    await tab.waitForURL(/\/plugins\/oauth2\/test-callback.*second-state/);
   });
 
-  test.describe('Authorization Flow', () => {
+  test('Shows error for an application that has not been imported', async ({ page }) => {
+    const response = await page.goto(getAuthorizationUrl('test-invalid', 'invalid_client_does_not_exist'));
 
-    base('OAuth2 flow superadmin cannot login', async ({ page }) => {
-      const baseUrl = process.env.E2E_BASE_URL || 'http://127.0.0.1:8090';
-      const clientId = 'galette_cli';
-      const redirectUri = `${baseUrl}/oauth2-test-callback`;
-      const scope = 'member member:localization';
-
-      // Step 1: Build authorization URL (simulating client application)
-      const state = 'test-state-' + Date.now();
-      const authParams = new URLSearchParams({
-        response_type: 'code',
-        client_id: clientId,
-        redirect_uri: redirectUri,
-        scope: scope,
-        state: state,
-      });
-      const authorizationUrl = `${baseUrl}/plugins/oauth2/authorize?${authParams.toString()}`;
-
-      // Step 2: Navigate to authorization URL
-      await page.goto(authorizationUrl);
-
-      // Should be redirected to login page with redirect_url
-      await expect(page).toHaveURL(/\/plugins\/oauth2\/login.*redirect_url=/);
-      await expect(page.locator('input[name="login"]')).toBeVisible();
-      await expect(page.locator('input[name="password"]')).toBeVisible();
-
-      // Step 3: Fill login form
-      const login = 'admin';
-      const password = 'admin';
-
-      await page.locator('input[name="login"]').fill(login);
-      await page.locator('input[name="password"]').fill(password);
-      await page.locator('button[type="submit"], input[type="submit"]').click();
-
-      // Step 4: Should be redirected to login page
-      await expect(page).toHaveURL(/\/plugins\/oauth2\/login/);
-
-      // Wait for the error toast to appear. It can take some time in CI.
-      await expect(page.locator('.ui.toast.error')).toBeVisible({ timeout: 10000 });
-    });
-
-    base('Complete OAuth2 authorization code flow', async ({ page }) => {
-      const baseUrl = process.env.E2E_BASE_URL || 'http://127.0.0.1:8090';
-      const clientId = 'galette_cli';
-      const redirectUri = `${baseUrl}/plugins/oauth2/test-callback`;
-      const scope = 'member member:localization';
-
-      // Step 1: Build authorization URL (simulating client application)
-      const state = 'test-state-' + Date.now();
-      const authParams = new URLSearchParams({
-        response_type: 'code',
-        client_id: clientId,
-        redirect_uri: redirectUri,
-        scope: scope,
-        state: state,
-      });
-      const authorizationUrl = `${baseUrl}/plugins/oauth2/authorize?${authParams.toString()}`;
-
-      // Step 2: Navigate to authorization URL
-      await page.goto(authorizationUrl);
-
-      // Should be redirected to login page with redirect_url
-      await expect(page).toHaveURL(/\/plugins\/oauth2\/login.*redirect_url=/);
-      await expect(page.locator('input[name="login"]')).toBeVisible();
-      await expect(page.locator('input[name="password"]')).toBeVisible();
-
-      // Step 3: Fill login form
-      const login = 'leia.organa';
-      const password = 'G@l3tte-E2E!';
-
-      await page.locator('input[name="login"]').fill(login);
-      await page.locator('input[name="password"]').fill(password);
-      await page.locator('button[type="submit"], input[type="submit"]').click();
-
-      // Step 4: Should be redirected to authorization page
-      await expect(page).toHaveURL(/\/plugins\/oauth2\/authorize/);
-
-      // Check that authorization page displays correctly
-      await expect(page.locator('button[name="approve"], input[name="approve"]')).toBeVisible({ timeout: 10000 });
-
-      // Step 5: Approve the authorization
-      await page.locator('button[name="approve"], input[name="approve"]').click();
-
-      // Step 6: Should be redirected to test callback with code
-      await page.waitForURL(/\/plugins\/oauth2\/test-callback/, { timeout: 10000 });
-
-      // Verify the URL contains the authorization code and state
-      const finalUrl = page.url();
-      const urlParams = new URLSearchParams(new URL(finalUrl).search);
-
-      expect(urlParams.has('code')).toBeTruthy();
-      expect(urlParams.has('state')).toBeTruthy();
-      expect(urlParams.get('state')).toBe(state);
-
-      const authorizationCode = urlParams.get('code');
-      expect(authorizationCode).toBeTruthy();
-      expect(authorizationCode!.length).toBeGreaterThan(10);
-
-      // Step 7: Exchange code for access token (API call)
-      const tokenResponse = await page.request.post(`${baseUrl}/plugins/oauth2/access_token`, {
-        form: {
-          grant_type: 'authorization_code',
-          code: authorizationCode!,
-          redirect_uri: redirectUri,
-          client_id: clientId,
-          client_secret: 'cli-secret-for-tests',
-        },
-      });
-
-      // Debug: log response if not OK
-      if (!tokenResponse.ok()) {
-        console.error('Token exchange failed:', tokenResponse.status(), await tokenResponse.text());
-      }
-      expect(tokenResponse.ok()).toBeTruthy();
-      const tokenData = await tokenResponse.json();
-
-      expect(tokenData).toHaveProperty('access_token');
-      expect(tokenData).toHaveProperty('token_type');
-      expect(tokenData.token_type).toBe('Bearer');
-      expect(tokenData).toHaveProperty('expires_in');
-
-      // Step 8: Use access token to get user info
-      const userInfoResponse = await page.request.get(`${baseUrl}/plugins/oauth2/user`, {
-        headers: {
-          'Authorization': `Bearer ${tokenData.access_token}`,
-        },
-      });
-
-      // Debug: log response if not OK
-      if (!userInfoResponse.ok()) {
-        console.error('User info failed:', userInfoResponse.status(), await userInfoResponse.text());
-      }
-      expect(userInfoResponse.ok()).toBeTruthy();
-      const userInfo = await userInfoResponse.json();
-
-      // Verify user information
-      expect(userInfo).toHaveProperty('id');
-      expect(userInfo).toHaveProperty('username');
-      expect(userInfo.username).toBe(login);
-    });
-
-    base('Shows error for invalid client_id', async ({ page }) => {
-      const baseUrl = process.env.E2E_BASE_URL || 'http://127.0.0.1:8090';
-
-      const authParams = new URLSearchParams({
-        response_type: 'code',
-        client_id: 'invalid_client_does_not_exist',
-        redirect_uri: `${baseUrl}/callback`,
-        scope: 'member',
-        state: 'test-invalid',
-      });
-      const authorizationUrl = `${baseUrl}/plugins/oauth2/authorize?${authParams.toString()}`;
-
-      await page.goto(authorizationUrl);
-
-      // Should show an error
-      await page.waitForTimeout(2000); // Give time for error to appear
-
-      // Wait for the error to appear. It can take some time in CI.
-      await expect(page.locator('.ui.red.message')).toBeVisible({ timeout: 10000 });
-      await page.getByText('OAuth2 error Unknown client');
-      const hasErrorOnPage = await page.locator('.ui.red.message').isVisible().catch(() => false);
-
-      expect(hasErrorOnPage).toBeTruthy();
-    });
-
+    expect(response?.status()).toBe(400);
+    await expect(page.locator('.ui.red.message')).toContainText('Applications must be imported in Galette');
   });
 
 });
-
