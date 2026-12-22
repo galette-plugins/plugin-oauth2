@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plugin-oauth 2\n"
 "Report-Msgid-Bugs-To: translations@galette.eu\n"
-"POT-Creation-Date: 2026-09-30 12:07+0200\n"
-"PO-Revision-Date: 2026-09-30 12:07+0200\n"
+"POT-Creation-Date: 2026-12-22 14:12+0100\n"
+"PO-Revision-Date: 2026-12-22 14:12+0100\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: en_US\n"
@@ -17,116 +17,52 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ../lib/GaletteOAuth2/Controllers/AuthorizationController.php:74
-#: ../lib/GaletteOAuth2/Controllers/LoginController.php:270
-#, php-format
-msgid "Sign in with %s"
-msgstr "Sign in with %s"
-
-#: ../lib/GaletteOAuth2/Controllers/AuthorizationController.php:79
-#, php-format
-msgid "%s is requesting access to the following details"
-msgstr "%s is requesting access to the following details"
-
-#: ../lib/GaletteOAuth2/Controllers/AuthorizationController.php:200
-#: ../lib/GaletteOAuth2/Controllers/LoginController.php:219
-msgid "An error occurred"
-msgstr "An error occurred"
-
-#: ../lib/GaletteOAuth2/Controllers/LoginController.php:82
-#: ../lib/GaletteOAuth2/Middleware/Authentication.php:65
-msgid "Unknown client application"
-msgstr "Unknown client application"
-
-#: ../lib/GaletteOAuth2/Controllers/LoginController.php:225
-#: ../templates/default/oauth2_error.html.twig:15
-msgid "OAuth2 error"
-msgstr "OAuth2 error"
-
-#: ../lib/GaletteOAuth2/Controllers/LoginController.php:275
-#, php-format
-msgid "Sign in to %s"
-msgstr "Sign in to %s"
-
-#: ../lib/GaletteOAuth2/Authorization/UserHelper.php:79
-msgid "Cannot OAuth login from superadmin account!"
-msgstr "Cannot OAuth login from superadmin account!"
-
-#: ../lib/GaletteOAuth2/Authorization/UserHelper.php:97
-msgid "Check your login / email or password."
-msgstr "Check your login / email or password."
-
-#: ../lib/GaletteOAuth2/Authorization/UserHelper.php:129
+#: ../lib/GaletteOAuth2/Authorization/UserHelper.php:80
 msgid "User not found."
 msgstr "User not found."
 
-#: ../lib/GaletteOAuth2/Authorization/UserHelper.php:134
+#: ../lib/GaletteOAuth2/Authorization/UserHelper.php:110
 msgid "Sorry, you can't login because you are not an active member."
 msgstr "Sorry, you can't login because you are not an active member."
 
-#: ../lib/GaletteOAuth2/Authorization/UserHelper.php:139
+#: ../lib/GaletteOAuth2/Authorization/UserHelper.php:117
 msgid "Sorry, you can't login. Please, add an email address to your account."
 msgstr "Sorry, you can't login. Please, add an email address to your account."
 
-#: ../lib/GaletteOAuth2/Authorization/UserHelper.php:145
-msgid "Sorry, you can't login because you are not a team member."
-msgstr "Sorry, you can't login because you are not a team member."
-
-#: ../lib/GaletteOAuth2/Authorization/UserHelper.php:153
+#: ../lib/GaletteOAuth2/Authorization/UserHelper.php:123
 msgid "Sorry, you can't login because you are not an up-to-date member."
 msgstr "Sorry, you can't login because you are not an up-to-date member."
 
-#: ../lib/GaletteOAuth2/Authorization/UserHelper.php:164
+#: ../lib/GaletteOAuth2/Authorization/UserHelper.php:124
+msgid "Sorry, you can't login because you are not a team member."
+msgstr "Sorry, you can't login because you are not a team member."
+
+#: ../lib/GaletteOAuth2/Authorization/UserHelper.php:131
 #, php-format
 msgid "Default scope (%s) has not been authorized."
 msgstr "Default scope (%s) has not been authorized."
 
-#: ../lib/GaletteOAuth2/Repositories/ScopeRepository.php:38
+#: ../lib/GaletteOAuth2/Controllers/AuthorizationController.php:64
+msgid "Unknown client application"
+msgstr "Unknown client application"
+
+#: ../lib/GaletteOAuth2/Controllers/AuthorizationController.php:65
+msgid "Applications must be imported in Galette by an administrator."
+msgstr "Applications must be imported in Galette by an administrator."
+
+#: ../lib/GaletteOAuth2/Controllers/AuthorizationController.php:150
+msgid "Signing in on other sites is not available."
+msgstr "Signing in on other sites is not available."
+
+#: ../lib/GaletteOAuth2/Controllers/AuthorizationController.php:151
 msgid ""
-"Access to your member basic information: name, login, email, language, status"
+"The \"openssl\" PHP extension must be installed on the server by an "
+"administrator."
 msgstr ""
-"Access to your member basic information: name, login, email, language, status"
+"The \"openssl\" PHP extension must be installed on the server by an "
+"administrator."
 
-#: ../lib/GaletteOAuth2/Repositories/ScopeRepository.php:41
-msgid ""
-"Access to more precise personal data: birth date, job, gender, birth place, "
-"GnuPG ID"
-msgstr ""
-"Access to more precise personal data: birth date, job, gender, birth place, "
-"GnuPG ID"
-
-#: ../lib/GaletteOAuth2/Repositories/ScopeRepository.php:44
-msgid "Access to your localization data: zipcode, town, region, country"
-msgstr "Access to your localization data: zipcode, town, region, country"
-
-#: ../lib/GaletteOAuth2/Repositories/ScopeRepository.php:47
-msgid "Access to your precise localization data: full address"
-msgstr "Access to your precise localization data: full address"
-
-#: ../lib/GaletteOAuth2/Repositories/ScopeRepository.php:50
-msgid "Access to your phone numbers"
-msgstr "Access to your phone numbers"
-
-#: ../lib/GaletteOAuth2/Repositories/ScopeRepository.php:53
-msgid "Access to your social networks data"
-msgstr "Access to your social networks data"
-
-#: ../lib/GaletteOAuth2/Repositories/ScopeRepository.php:56
-msgid "Access to the groups you belong to"
-msgstr "Access to the groups you belong to"
-
-#: ../lib/GaletteOAuth2/Repositories/ScopeRepository.php:59
-msgid "Access to your due date"
-msgstr "Access to your due date"
-
-#: ../templates/default/oauth2_authorize.html.twig:22
-msgid "Default scope is mandatory and cannot be unselected"
-msgstr "Default scope is mandatory and cannot be unselected"
-
-#: ../templates/default/oauth2_authorize.html.twig:36
-msgid "Cancel"
-msgstr "Cancel"
-
-#: ../templates/default/oauth2_authorize.html.twig:41
-msgid "Allow"
-msgstr "Allow"
+#: ../lib/GaletteOAuth2/Controllers/AuthorizationController.php:170
+#: ../templates/default/oauth2_error.html.twig:13
+msgid "OAuth2 error"
+msgstr "OAuth2 error"
