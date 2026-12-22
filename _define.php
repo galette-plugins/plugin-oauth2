@@ -22,7 +22,7 @@ return new PluginDefinition(
     desc: 'Former addresses of the OAuth 2.0 server', //Short description
     author: 'Manuel Hervouet, , Johan Cwiklinski', //Author
     version: '4.0.0',                              //Version
-    compver: '1.4.0',                              //Galette compatible version
+    compver: '2.0.0',                              //Galette compatible version
     route: 'oauth2',                               //routing name and translation domain
     date: '2026-10-15',                            //Release date
     csrf_exclusions: [
