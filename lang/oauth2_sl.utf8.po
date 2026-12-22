@@ -8,8 +8,9 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: translations@galette.eu\n"
 "POT-Creation-Date: 2026-12-22 14:12+0100\n"
-"PO-Revision-Date: 2026-09-28 08:57+0000\n"
-"Last-Translator: Jože Felicijan <joze@felicijan.com>\n"
+"PO-Revision-Date: 2026-12-23 12:49+0000\n"
+"Last-Translator: Jože Felicijan <felicijan@users.noreply.hosted.weblate.org>"
+"\n"
 "Language-Team: Slovenian <https://hosted.weblate.org/projects/galette/plugin-"
 "oauth2/sl/>\n"
 "Language: sl\n"
@@ -18,7 +19,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=4; plural=n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || "
 "n%100==4 ? 2 : 3;\n"
-"X-Generator: Weblate 2026.10.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: ../lib/GaletteOAuth2/Authorization/UserHelper.php:80
 msgid "User not found."
@@ -52,17 +53,17 @@ msgstr "Neznana odjemalska aplikacija"
 
 #: ../lib/GaletteOAuth2/Controllers/AuthorizationController.php:65
 msgid "Applications must be imported in Galette by an administrator."
-msgstr ""
+msgstr "Prijave mora v sistem Galette uvoziti administrator."
 
 #: ../lib/GaletteOAuth2/Controllers/AuthorizationController.php:150
 msgid "Signing in on other sites is not available."
-msgstr ""
+msgstr "Prijava na drugih spletnih mestih ni na voljo."
 
 #: ../lib/GaletteOAuth2/Controllers/AuthorizationController.php:151
 msgid ""
 "The \"openssl\" PHP extension must be installed on the server by an "
 "administrator."
-msgstr ""
+msgstr "Razširitev PHP »openssl« mora na strežniku namestiti skrbnik."
 
 #: ../lib/GaletteOAuth2/Controllers/AuthorizationController.php:170
 #: ../templates/default/oauth2_error.html.twig:13
