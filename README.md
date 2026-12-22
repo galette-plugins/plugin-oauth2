@@ -1,6 +1,6 @@
 Members can sign in on third party websites, like [Flarum](https://flarum.org/), [Nextcloud](https://nextcloud.com/), and so on, with their Galette account.
 
-**Since Galette 1.4, this is a feature of Galette itself**, with OpenID Connect. Version 4 of this plugin only keeps the addresses of the previous ones alive, so that sites already set up go on working without any change. It has no server, no keys and no login page any more.
+**Since Galette 2.0, this is a feature of Galette itself**, with OpenID Connect. Version 4 of this plugin only keeps the addresses of the previous ones alive, so that sites already set up go on working without any change. It has no server, no keys and no login page any more.
 
 * New sites must be set up from the applications page of Galette; they do not need this plugin.
 * This plugin is deprecated. Once all your sites use the addresses of Galette, you can remove it.
