@@ -1,125 +1,143 @@
 ---
 title: Documentation
-description: Installer le plugin, puis connecter vos sites
+description: Mettre à jour depuis la version 3, puis passer vos sites à Galette
 ---
 
-Cette page concerne la version 3.1, pour Galette 1.3.
+Cette page concerne la version 4, pour Galette 1.4. Si vous utilisez Galette
+1.3, voyez la [documentation de la version
+3](https://github.com/galette-plugins/plugin-oauth2/blob/3.1.1/README.md).
 
-## Installation
+La version 4 n'a plus ni serveur, ni clés, ni page de connexion : Galette s'en
+charge. Il n'y a rien à installer avec `composer`, et rien à générer.
 
-Téléchargez le plugin et placez-le dans le dossier `plugins` de Galette, comme
-expliqué dans le [manuel de
-Galette](https://doc.galette.eu/en/master/plugins/index.html).
+## Mettre à jour depuis la version 3
 
-Seulement si vous utilisez le code source au lieu de l'archive publiée,
-installez ses dépendances :
+Galette 1.4 désactive la version 3 du plugin : de la mise à jour de Galette
+jusqu'à la fin de ces étapes, les adhérents ne peuvent pas se connecter à vos
+sites. Prévoyez un moment pour cela, et essayez d'abord sur une instance de test
+si vous le pouvez.
+
+1. Sauvegardez le dossier `config` du plugin. Son fichier `config.yml` contient
+   vos applications et leurs secrets.
+2. Mettez à jour Galette, puis le plugin. Remettez votre fichier `config.yml`
+   dans le dossier `config`.
+3. Vérifiez que l'extension PHP `openssl` est chargée sur votre serveur :
+   Galette en a besoin. Il n'y a rien à activer : la connexion à d'autres sites
+   l'est toujours tant que ce plugin est actif.
+4. Importez vos applications. Allez dans **Configuration > Applications**, et
+   cliquez sur **Importer les applications du plugin OAuth2** : avant que vous
+   confirmiez, Galette affiche ce qui sera importé, et pourquoi certaines
+   applications ne peuvent pas l'être. La ligne de commande fait la même chose :
+
+   ```
+   php bin/console oauth:import-plugin --dry-run
+   php bin/console oauth:import-plugin
+   ```
+
+5. Connectez-vous à chacun de vos sites pour vérifier.
+6. Supprimez `private.key`, `public.key` et `encryption-key.php` du dossier
+   `config` : ils ne servent plus. Supprimez aussi `config.yml`, sauf si l'une
+   de vos applications utilise `legacy_data`.
+
+Il n'y a rien à changer sur vos sites, sauf s'ils utilisent la méthode PKCE
+`plain` : elle est maintenant refusée, choisissez `S256`.
+
+### Ce qui ne peut pas être importé
+
+* **Les adresses qui commencent par `http`** : les sites doivent utiliser
+  `https`. La seule exception est `http://127.0.0.1`, pour faire des essais sur
+  votre ordinateur. Une application à qui il ne reste aucun `redirect_uri`
+  valide n'est pas importée.
+* **Les applications sans `password` à elles**, ou avec le `abc123` des
+  exemples. La version 3.1 les refusait déjà.
+* **La ville, la région et le pays seuls** (`member:localization`) : un site
+  reçoit maintenant l'adresse postale entière, ou rien.
+
+Vous pouvez corriger `config.yml` et recommencer l'import : les applications
+déjà importées restent comme elles sont.
+
+### Ce qui change pour les adhérents
+
+* Ils se connectent sur la page de connexion habituelle de Galette, avec leur
+  second facteur s'ils en ont un. S'ils sont déjà connectés à Galette, ils n'ont
+  rien à saisir.
+* Ils doivent se reconnecter à chaque site après la mise à jour.
+* Ils donnent leur accord une fois pour chaque site. Ils peuvent changer d'avis
+  depuis **Applications connectées**, dans le menu **Mon compte**. Vous pouvez
+  aussi choisir de ne pas le leur demander, depuis la page de l'application.
+* Galette demande une confirmation quand ils se déconnectent depuis un site.
+
+## Ce que les sites reçoivent
+
+Les noms des informations envoyées n'ont pas changé. Ce qu'un site reçoit se
+choisit maintenant sur sa page, dans **Configuration > Applications**, quoi que
+le site demande :
+
+| Coché dans Galette | Scope dans la version 3 | Ce que le site reçoit |
+|---|---|---|
+| Nom, identifiant et langue (obligatoire) | `member` | `id`, `sub`, `identifier`, `name`, `displayName`, `username`, `userName`, `locale`, `language`, `status` |
+| Adresse courriel | `member` | `email`, `mail`, `email_verified` |
+| Numéro de téléphone | `member:phones` | `phone`, `mobile_phone` |
+| Adresse postale | `member:localization:precise` | `address` |
+| Groupes | `member:groups` | `groups` : groupes et statut de l'adhérent, et `uptodate` s'il est à jour de cotisation |
+| Rôle | `member:groups` | `admin`, `staff` et `groupmanager`, ajoutés à `groups` |
+| Adhésion | `member:due_date` | `due_date` |
+| Date et lieu de naissance, genre, profession et clé GPG | `member:personal` | `birthdate`, `birthplace`, `gender`, `job`, `gpgid` |
+| Réseaux sociaux | `member:socials` | `socials` |
+
+Quand l'adresse de courriel est cochée, les adhérents qui n'en ont pas de valide
+ne peuvent pas se connecter au site. `email_verified` est nouveau : il indique
+si l'adhérent a confirmé l'adresse avec le code que Galette y envoie.
+
+Si une application a `legacy_data: true` dans `config.yml`, l'identifiant et les
+groupes lui sont toujours envoyés comme avant la version 3.0.0. Dans ce cas,
+gardez le fichier.
+
+## Passer vos sites à Galette
+
+Rien ne presse, mais ce plugin ne sera pas maintenu éternellement. Un site à la
+fois :
+
+1. Renseignez **URL de Galette** dans les préférences de Galette, si ce n'est
+   pas déjà fait. Elle doit commencer par `https`. Les sites qui utilisent les
+   adresses du plugin n'en ont pas besoin, les autres si.
+2. Ouvrez les réglages du site, et remplacez les adresses du plugin par celles
+   de Galette. La plupart des sites les trouvent tout seuls à partir de
+   `https://galette.example.org/.well-known/openid-configuration`. L'identifiant
+   et le secret ne changent pas.
+3. Remplacez les noms des scopes et des champs : ce ne sont pas les mêmes. Le
+   [manuel de
+   Galette](https://doc.galette.eu/en/master/usermanual/openid_connect.html) en
+   donne la liste, avec les réglages d'applications courantes.
+4. Connectez-vous, et vérifiez que vous retrouvez votre compte existant sur le
+   site, et non un nouveau.
+
+Certains sites reconnaissent leurs comptes d'après l'extension utilisée pour se
+connecter. Si vous changez aussi d'extension, essayez d'abord avec un seul
+compte.
+
+Une fois que plus aucun site n'utilise les adresses ci-dessous, supprimez ce
+plugin. Cochez ensuite **Activer la connexion à d'autres sites** dans les
+paramètres de sécurité des préférences de Galette, ou lancez la commande
+ci-dessous : sans le plugin, les adhérents ne peuvent se connecter à vos sites
+que si ce réglage est activé.
 
 ```
-cd plugin-oauth2
-composer install --no-dev
+php bin/console openid:enable
 ```
 
-## Configuration
+## Adresses du plugin
 
-Tous les fichiers ci-dessous sont dans le dossier `config` du plugin. Gardez-en
-une copie : il faudra les remettre en place à chaque mise à jour du plugin.
+| Adresse | Usage |
+|---|---|
+| `/plugins/oauth2/authorize` | autorisation |
+| `/plugins/oauth2/access_token` | jeton d'accès |
+| `/plugins/oauth2/user` | informations sur l'adhérent |
+| `/plugins/oauth2/logout` | déconnexion |
 
-### Créer les clés
-
-```
-cd plugin-oauth2/config
-openssl genrsa -out private.key 2048
-openssl rsa -in private.key -pubout -out public.key
-chmod 660 *.key
-php ../vendor/bin/generate-defuse-key
-```
-
-Le serveur web doit pouvoir lire les deux fichiers `.key`. La dernière commande
-affiche une longue chaîne : copiez-la dans `encryption-key.php`, à la place de
-`KEY`.
-
-### Déclarer vos sites
-
-Renommez `config.yml.dist` en `config.yml`, et écrivez une entrée par site :
-
-```
-global:
-    title: 'Galette'
-
-galette_flarum:
-    password: 'a-long-random-secret'
-    title: 'Our forum'
-    redirect_uri: 'https://forum.example.org/auth/passport'
-    redirect_logout: 'https://forum.example.org'
-    authorize: active
-galette_nc:
-    password: 'another-long-random-secret'
-    title: 'Our files'
-    redirect_uri: 'https://cloud.example.org/apps/sociallogin/custom_oauth2/galette'
-    redirect_logout: 'https://cloud.example.org'
-    authorize: uptodate
-    scopes:
-        - member:groups
-```
-
-Le nom d'une entrée doit commencer par `galette_`. C'est l'identifiant (client
-ID) à donner au site, et `password` est le secret. Ces réglages sont
-obligatoires :
-
-* `password` : différent pour chaque site. Le `abc123` des anciens exemples est
-  refusé.
-* `redirect_uri` : l'adresse où le site renvoie les adhérents, exactement comme
-  le site la donne. Utilisez une liste s'il y en a plusieurs.
-
-Les autres sont facultatifs :
-
-* `title` : le nom du site, affiché aux adhérents quand ils se connectent.
-* `redirect_logout` : où envoyer les adhérents après leur déconnexion. Sans ce
-  réglage, ils arrivent sur l'accueil de Galette.
-* `authorize` : qui peut se connecter, voir ci-dessous.
-* `scopes` : ce que Galette envoie au site, voir ci-dessous.
-* `legacy_data` : mettez `true` pour envoyer les données comme avant la version
-  3.0.0.
-
-### Qui peut se connecter
-
-* `active` : tous les adhérents actifs.
-* `uptodate` : les adhérents actifs et à jour de cotisation.
-* `teamonly` : l'équipe seulement, c'est-à-dire les administrateurs, les membres
-  du bureau et les responsables de groupes. C'est la valeur par défaut.
-
-Dans tous les cas, l'adhérent doit avoir une adresse de courriel valide dans
-Galette.
-
-### Ce que le site reçoit
-
-Le scope `member` est toujours envoyé. Ajoutez les autres selon les besoins de
-votre site :
-
-* `member` : identifiant, nom, login, adresse de courriel, langue et statut.
-* `member:personal` : date et lieu de naissance, genre, profession et
-  identifiant GPG.
-* `member:localization` : pays, région, ville et code postal.
-* `member:localization:precise` : adresse complète.
-* `member:phones` : numéros de téléphone fixe et mobile.
-* `member:socials` : réseaux sociaux.
-* `member:groups` : groupes de l'adhérent, avec leur statut, ainsi que `admin`,
-  `staff`, `groupmanager` ou `uptodate` le cas échéant.
-* `member:due_date` : date de fin d'adhésion.
-
-## Configurer vos sites
-
-Chaque site a besoin de quatre adresses. Remplacez le début par l'adresse de
-votre Galette :
-
-* `https://galette.example.org/plugins/oauth2/authorize` : autorisation.
-* `https://galette.example.org/plugins/oauth2/access_token` : jeton d'accès.
-* `https://galette.example.org/plugins/oauth2/user` : informations sur
-  l'adhérent.
-* `https://galette.example.org/plugins/oauth2/logout` : déconnexion.
-
-Voici où les indiquer sur quelques sites. Ne recopiez pas le secret de ces
-images : utilisez celui que vous avez écrit dans `config.yml`.
+Voici où elles se règlent sur quelques sites. Ces exemples concernent les sites
+qui utilisent déjà le plugin ; ne les suivez pas pour en ajouter un nouveau. Le
+secret `abc123` qu'ils montrent est refusé : chaque application a le sien.
 
 Flarum :
 
@@ -129,8 +147,7 @@ Nextcloud :
 
 ![Exemple de configuration Nextcloud](examples/nextcloud.png)
 
-WordPress, avec l'extension Authorizer. Écrivez `username` au lieu de `login`
-pour l'attribut qui contient l'identifiant :
+WordPress :
 
 ![Exemple de configuration WordPress](examples/wordpress.png)
 
@@ -142,31 +159,24 @@ DokuWiki :
 
 ![Exemple de configuration DokuWiki](examples/dokuwiki.png)
 
-## Mettre à jour depuis une version plus ancienne
+## En cas de problème
 
-### Depuis la version 3.0
-
-* Chaque site doit avoir son propre `password` et son `redirect_uri`, sinon il
-  est refusé. La raison est écrite dans les journaux de Galette.
-* Le `password` de l'entrée `global` n'est plus utilisé.
-* Les adhérents peuvent décocher ce qu'ils ne veulent pas envoyer au site.
-* Les adhérents déjà connectés devront se reconnecter.
-
-### Depuis la version 2
-
-Faites aussi ce qui précède, puis :
-
-* Dans `config.yml`, renommez `options` en `authorize`.
-* Ajoutez les `scopes` dont vos sites ont besoin : certaines données qu'ils
-  recevaient peuvent manquer.
-* Les groupes sont maintenant ceux de Galette. La ligne `#GROUPS:…#` dans les
-  informations d'un adhérent n'est plus lue, sauf si `legacy_data` est activé.
-* Le statut de l'adhérent n'est plus le premier groupe, et les noms des groupes
-  sont envoyés tels qu'ils sont dans Galette.
-* Si un site dépend des anciennes données, ajoutez `legacy_data: true` à son
-  entrée.
-
-## En savoir plus sur OAuth2
-
-* [OAuth 2.0 Server](https://oauth2.thephpleague.com/), la bibliothèque utilisée
-  par le plugin
+* **« Signing in on other sites is not available »** : l'extension PHP `openssl`
+  n'est pas chargée sur le serveur.
+* **Les adhérents ne peuvent plus se connecter une fois le plugin supprimé** :
+  cochez **Activer la connexion à d'autres sites** dans les paramètres de
+  sécurité de Galette.
+* **« Application cliente inconnue »** : l'application n'a pas été importée, est
+  désactivée, ou « Nom, identifiant et langue » n'est pas coché sur sa page.
+* **L'adresse de redirection est refusée** : celle qu'envoie le site doit être
+  exactement la même que sur la page de l'application, jusqu'à la barre oblique
+  finale.
+* **WordPress affiche « Email address must be verified to log in »** : les
+  versions récentes de l'extension Authorizer refusent les adhérents qui n'ont
+  pas confirmé leur adresse. Ils peuvent le faire depuis leur fiche dans
+  Galette, avec **Confirmer cette adresse**. Pour laisser entrer les autres,
+  décochez **Require verified email** dans les réglages de l'extension : elle
+  leur envoie alors un lien par courriel la première fois, pour vérifier leur
+  adresse.
+* **Le site refuse la connexion, avec une erreur PKCE** : choisissez la méthode
+  `S256` dans ses réglages, `plain` est refusée.
