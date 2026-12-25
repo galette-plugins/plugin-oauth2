@@ -30,7 +30,7 @@ function getAuthorizationUrl(state: string, client = clientId): string {
 async function signIn(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/login$/);
   await page.locator('input#login').fill(login);
-  await page.locator('input#password').fill('G@l3tte-E2E!');
+  await page.locator('input#password').fill('Biscuit-E2E-42!');
   await page.locator('input#password').press('Enter');
 }
 
