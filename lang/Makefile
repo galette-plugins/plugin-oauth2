@@ -1,37 +1,13 @@
-INSTALLDIR = $(shell pwd)
-LANGUAGES = `find ./ -name "oauth2_*.po" -print | sed 's|^\./oauth2_\(.*\).po|\1|'`
-DOMAINS = oauth2
-PHP_SOURCES = $(sort $(shell find ../ -maxdepth 1 -name \*.php)) \
-              $(sort $(shell find ../lib/GaletteOAuth2/ -name \*.php)) \
-              $(sort $(shell find ../tempcache -name \*.twig))
+# Translatable strings are extracted, and MO files compiled, by Galette console commands
+CONSOLE = ../../../../bin/console
+PLUGIN = $(notdir $(abspath $(CURDIR)/..))
 
 all : extract mo
 
-twig :
-	cd ../../../../ && bin/console galette:twig-cache $(shell basename $(abspath $(CURDIR)/..)) && cd ${INSTALLDIR}
-
-po :
-	@echo "Generating PO files:"
-	@for l in ${LANGUAGES}; do \
-	  for d in ${DOMAINS}; do \
-	    if [ -f $${d}_$${l}.po ]; then \
-	      echo -n "  Updating $${d}_$${l}.po"; \
-	      msgmerge -U $${d}_$${l}.po $$d.pot >/dev/null ; \
-	    else \
-	      echo "  Creating of $${d}_$${l}.po"; \
-	      msginit -o $${d}_$${l}.po -i $$d.pot >/dev/null ; \
-	    fi; \
-	  done \
-	done
+extract :
+	$(CONSOLE) dev:extract $(PLUGIN)
 
 mo :
-	cd ../../../../ && bin/console galette:compile-locales plugin-oauth2
+	$(CONSOLE) dev:compile-locales $(PLUGIN)
 
-extract : twig ${PHP_SOURCES} Makefile
-	xgettext ${PHP_SOURCES} --keyword=_T:1,2t --keyword=__:1,2t --keyword=_Tn:1,2,4t --keyword=_Tx:1c,2,3t --keyword=_Tnx:1c,2,3,5t -L PHP --from-code=UTF-8 --add-comments=TRANS --msgid-bugs-address=translations@galette.eu --force-po -o oauth2.pot;
-	cd ../../../../ && bin/console galette:twig-pot-references $(CURDIR)/oauth2.pot $(shell basename $(abspath $(CURDIR)/..))
-	echo "Generating en_US:"
-	@for d in ${DOMAINS}; do \
-	  rm -f $${d}_en_US.po; \
-	  sed 's/charset=CHARSET/charset=UTF-8/' $$d.pot | LANG=C msginit --no-translator -i - --locale=en_US.utf8 -o $${d}_en_US.po; \
-	done
+.PHONY : all extract mo
