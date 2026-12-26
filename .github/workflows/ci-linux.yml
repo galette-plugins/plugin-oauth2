@@ -34,8 +34,10 @@ jobs:
     with:
       tests-path: tests/GaletteOAuth2/
       upgrade: false
+      dockerhub-username: ${{ vars.DOCKERHUB_USERNAME }}
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
   e2e-tests:
     name: E2E Playwright
@@ -45,3 +47,6 @@ jobs:
     with:
       galette-ref: develop
       check-url: /plugins/oauth2/authorize?response_type=code&client_id=galette_cli&redirect_uri=http://127.0.0.1:8090/plugins/oauth2/test-callback&scope=member&state=ci-check
+      dockerhub-username: ${{ vars.DOCKERHUB_USERNAME }}
+    secrets:
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
