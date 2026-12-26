@@ -1,14 +1,14 @@
-# English translations for plugin-oauth package.
-# Copyright (C) 2026 THE plugin-oauth'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the plugin-oauth package.
+# English translations for PACKAGE package.
+# Copyright (C) 2026 THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
 # Automatically generated, 2026.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: plugin-oauth 2\n"
+"Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: translations@galette.eu\n"
-"POT-Creation-Date: 2026-12-22 14:12+0100\n"
-"PO-Revision-Date: 2026-12-22 14:12+0100\n"
+"POT-Creation-Date: 2026-12-26 10:34+0000\n"
+"PO-Revision-Date: 2026-12-26 10:34+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: en_US\n"
