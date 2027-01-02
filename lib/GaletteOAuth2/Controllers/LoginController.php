@@ -256,8 +256,10 @@ final class LoginController extends AbstractPluginController
             'scope' => $this->session->request_args['scope'] ?? [],
             'redirect_uri' => $this->session->request_args['redirect_uri'],
         ];
-        if (isset($this->session->request_args['state'])) {
-            $url_params['state'] = $this->session->request_args['state'];
+        foreach (['state', 'code_challenge', 'code_challenge_method'] as $param) {
+            if (isset($this->session->request_args[$param])) {
+                $url_params[$param] = $this->session->request_args[$param];
+            }
         }
 
         $url = $this->routeparser->urlFor(OAUTH2_PREFIX . '_authorize', [], $url_params);
