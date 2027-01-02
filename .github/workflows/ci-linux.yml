@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - develop
+      - '*.x'
     tags:
       # release tags only, the Release workflow builds those
       - '[0-9]+.[0-9]+.[0-9]+'
@@ -27,7 +28,7 @@ jobs:
       - id: gen
         uses: galette/.github/actions/matrix-generator@main
         with:
-          all-jobs: ${{ github.event_name != 'pull_request' && github.repository == 'galette-plugins/plugin-oauth2' && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags')) }}
+          all-jobs: ${{ github.event_name != 'pull_request' && github.repository == 'galette-plugins/plugin-oauth2' && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags') || (startsWith(github.ref, 'refs/heads/') && endsWith(github.ref, '.x'))) }}
 
   setup-lint-matrix:
     runs-on: ubuntu-latest
@@ -39,7 +40,7 @@ jobs:
         uses: galette/.github/actions/matrix-generator@main
         with:
           target: lint
-          all-jobs: ${{ github.event_name != 'pull_request' && github.repository == 'galette-plugins/plugin-oauth2' && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags')) }}
+          all-jobs: ${{ github.event_name != 'pull_request' && github.repository == 'galette-plugins/plugin-oauth2' && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags') || (startsWith(github.ref, 'refs/heads/') && endsWith(github.ref, '.x'))) }}
 
   lint:
     runs-on: ubuntu-latest
@@ -64,7 +65,7 @@ jobs:
           repository: galette/galette
           path: galette-core
           fetch-depth: 1
-          ref: develop
+          ref: master
 
       - name: Checkout plugin
         uses: actions/checkout@v7
@@ -144,7 +145,7 @@ jobs:
           --health-timeout=5s
           --health-retries=10
 
-    name: PHP ${{ matrix.php-version }} ${{ matrix.db-image }} ${{ (matrix.always == false && (github.event_name == 'pull_request' || github.repository != 'galette-plugins/plugin-oauth2' || !(github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags')))) && ' (skipped)' || matrix.coverage == 'xdebug' && ' (with coverage)' || ''}}
+    name: PHP ${{ matrix.php-version }} ${{ matrix.db-image }} ${{ (matrix.always == false && (github.event_name == 'pull_request' || github.repository != 'galette-plugins/plugin-oauth2' || !(github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags') || (startsWith(github.ref, 'refs/heads/') && endsWith(github.ref, '.x'))))) && ' (skipped)' || matrix.coverage == 'xdebug' && ' (with coverage)' || ''}}
 
     steps:
       - name: PHP
@@ -164,6 +165,7 @@ jobs:
         uses: galette/.github/actions/build-galette@main
         with:
           php-version: ${{ matrix.php-version }}
+          galette-ref: master
 
       - name: Checkout plugin
         uses: actions/checkout@v7
@@ -277,6 +279,7 @@ jobs:
         with:
           php-version: "8.5"
           enable-assets-cache: true
+          galette-ref: master
 
       - name: Checkout plugin
         uses: actions/checkout@v7
