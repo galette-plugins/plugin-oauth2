@@ -20,10 +20,10 @@ $this->register(
     name: 'Galette OAuth2',                        //Name
     desc: 'OAuth 2.0 integration',                 //Short description
     author: 'Manuel Hervouet, , Johan Cwiklinski', //Author
-    version: '3.1.1',                              //Version
+    version: '3.1.2',                              //Version
     compver: '1.3.0',                              //Galette compatible version
     route: 'oauth2',                               //routing name and translation domain
-    date: '2026-10-15',                            //Release date
+    date: '2027-01-02',                            //Release date
     acls: [                                        //Permissions needed
         'oauth2_authorize' => 'member'
     ],
