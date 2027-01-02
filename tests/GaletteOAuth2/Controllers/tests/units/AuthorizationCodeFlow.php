@@ -197,6 +197,50 @@ class AuthorizationCodeFlow extends GaletteRoutingTestCase
     }
 
     /**
+     * PKCE parameters are kept through login
+     *
+     * @return void
+     */
+    public function testPkceThroughLogin(): void
+    {
+        $this->getAdminMember($this->getMemberOne());
+        $data = $this->dataAdherentOne();
+        $verifier = str_repeat('pkce-verifier-', 4);
+        $this->session->request_args = [
+            'response_type' => 'code',
+            'client_id' => self::CLIENT_ID,
+            'redirect_uri' => self::REDIRECT_URI,
+            'scope' => 'member',
+            'state' => 'flow-state',
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+        ];
+        $request = $this->createRequest(route_name: OAUTH2_PREFIX . '_doLogin', method: 'POST');
+        $response = $this->app->handle(
+            $request->withParsedBody(['login' => $data['login_adh'], 'password' => $data['mdp_adh']])
+        );
+        $this->assertSame(302, $response->getStatusCode());
+        parse_str((string)parse_url($response->getHeaderLine('Location'), PHP_URL_QUERY), $args);
+
+        $request = $this->createRequest(
+            route_name: OAUTH2_PREFIX . '_doAuthorize',
+            method: 'POST',
+            query_params: $args
+        );
+        $response = $this->app->handle($request->withParsedBody(['approve' => '', 'scopes' => ['member']]));
+        $this->assertSame(302, $response->getStatusCode());
+        parse_str((string)parse_url($response->getHeaderLine('Location'), PHP_URL_QUERY), $args);
+
+        $response = $this->requestToken([
+            'grant_type' => 'authorization_code',
+            'code' => $args['code'],
+            'redirect_uri' => self::REDIRECT_URI,
+            'code_verifier' => $verifier,
+        ]);
+        $this->assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+    }
+
+    /**
      * Test refreshing tokens
      *
      * @return void
